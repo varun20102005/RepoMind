@@ -1,0 +1,15 @@
+venv/
+.env
+__pycache__/
+*.pyc
+repositories/
+data/
+.pytest_cache/
+node_modules/
+dist/
+artifacts/
+users.local.json
+models/
+debug.log
+.env.*
+!.env.example
