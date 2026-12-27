@@ -1,0 +1,187 @@
+{
+  "architecture": {
+    "varun20102005/portfolio.html": {
+      "revision": "5fdd77e659468a6f705521e380acb4bf46fe235a",
+      "first_ms": 3.874,
+      "warm_median_ms": 1.125,
+      "hits": 8
+    },
+    "pallets/click": {
+      "revision": "fb0a8e1a6283e5267478120a6cc0a01909fff3b0",
+      "first_ms": 15.238,
+      "warm_median_ms": 11.585,
+      "hits": 12
+    },
+    "pallets/itsdangerous": {
+      "revision": "672971d66a2ef9f85151e53283113f33d642dabd",
+      "first_ms": 1.95,
+      "warm_median_ms": 1.203,
+      "hits": 12
+    }
+  },
+  "retrieval": {
+    "k": 5,
+    "evaluated": 10,
+    "skipped": 0,
+    "missing": [],
+    "precision_at_k": 0.2571,
+    "recall_at_k": 1.0,
+    "mrr_at_k": 0.9286,
+    "negative_accuracy": 1,
+    "median_ms": 5.455,
+    "cases": [
+      {
+        "repo": "varun20102005/portfolio.html",
+        "question": "What can visitors find on contact.html?",
+        "expected": [
+          "contact.html"
+        ],
+        "revision": "5fdd77e659468a6f705521e380acb4bf46fe235a",
+        "route": "focused",
+        "ms": 0.55,
+        "returned": [
+          "contact.html"
+        ],
+        "precision": 0.2,
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "repo": "varun20102005/portfolio.html",
+        "question": "Show me refund-policy.html",
+        "expected": [],
+        "revision": "5fdd77e659468a6f705521e380acb4bf46fe235a",
+        "route": "file",
+        "ms": 0.3,
+        "returned": [],
+        "abstained": true
+      },
+      {
+        "repo": "varun20102005/portfolio.html",
+        "question": "Which films are mentioned on the movie ranking page?",
+        "expected": [
+          "movie-ranking.html"
+        ],
+        "revision": "5fdd77e659468a6f705521e380acb4bf46fe235a",
+        "route": "focused",
+        "ms": 1.02,
+        "returned": [
+          "movie-ranking.html"
+        ],
+        "precision": 0.2,
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "repo": "pallets/click",
+        "question": "How can I test a CLI with CliRunner?",
+        "expected": [
+          "src/click/testing.py",
+          "docs/testing.md"
+        ],
+        "revision": "fb0a8e1a6283e5267478120a6cc0a01909fff3b0",
+        "route": "hybrid",
+        "ms": 9902.45,
+        "returned": [
+          "docs/testing.md",
+          "src/click/testing.py",
+          "docs/testing.md",
+          "tests/test_stream_lifecycle.py",
+          "tests/test_testing.py"
+        ],
+        "precision": 0.4,
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "repo": "pallets/click",
+        "question": "How are files opened lazily?",
+        "expected": [
+          "src/click/utils.py",
+          "docs/handling-files.md"
+        ],
+        "revision": "fb0a8e1a6283e5267478120a6cc0a01909fff3b0",
+        "route": "hybrid",
+        "ms": 419.12,
+        "returned": [
+          "src/click/types.py",
+          "docs/handling-files.md",
+          "docs/handling-files.md",
+          "src/click/utils.py",
+          "docs/extending-click.md"
+        ],
+        "precision": 0.4,
+        "recall": 1.0,
+        "rr": 0.5
+      },
+      {
+        "repo": "pallets/click",
+        "question": "/def CliRunner.invoke",
+        "expected": [
+          "src/click/testing.py"
+        ],
+        "revision": "fb0a8e1a6283e5267478120a6cc0a01909fff3b0",
+        "route": "ast",
+        "ms": 385.04,
+        "returned": [
+          "src/click/testing.py"
+        ],
+        "precision": 0.2,
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "repo": "pallets/click",
+        "question": "/file src/click/nonexistent_module.py",
+        "expected": [],
+        "revision": "fb0a8e1a6283e5267478120a6cc0a01909fff3b0",
+        "route": "file",
+        "ms": 9.89,
+        "returned": [],
+        "abstained": true
+      },
+      {
+        "repo": "pallets/itsdangerous",
+        "question": "Where is TimedSerializer defined?",
+        "expected": [
+          "src/itsdangerous/timed.py"
+        ],
+        "revision": "672971d66a2ef9f85151e53283113f33d642dabd",
+        "route": "ast",
+        "ms": 10.61,
+        "returned": [
+          "src/itsdangerous/timed.py"
+        ],
+        "precision": 0.2,
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "repo": "pallets/itsdangerous",
+        "question": "Explain the job of url_safe.py",
+        "expected": [
+          "src/itsdangerous/url_safe.py"
+        ],
+        "revision": "672971d66a2ef9f85151e53283113f33d642dabd",
+        "route": "focused",
+        "ms": 0.67,
+        "returned": [
+          "src/itsdangerous/url_safe.py"
+        ],
+        "precision": 0.2,
+        "recall": 1.0,
+        "rr": 1.0
+      },
+      {
+        "repo": "pallets/itsdangerous",
+        "question": "Show me postgres_adapter.py",
+        "expected": [],
+        "revision": "672971d66a2ef9f85151e53283113f33d642dabd",
+        "route": "file",
+        "ms": 0.51,
+        "returned": [],
+        "abstained": true
+      }
+    ]
+  }
+}

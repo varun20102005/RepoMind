@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: repomind
+    runtime: docker
+    plan: free
+    autoDeploy: false
+    envVars:
+      - key: PORT
+        value: "8001"
+      - key: REPOMIND_ACCESS_TOKEN
+        generateValue: true
+      - key: REPOMIND_CHAT_PER_MINUTE
+        value: "20"
+      - key: REPOMIND_INDEX_PER_MINUTE
+        value: "2"
+      - key: REPOMIND_LANGGRAPH
+        value: "1"

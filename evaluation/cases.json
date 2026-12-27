@@ -1,0 +1,123 @@
+[
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "What does solution.html do?",
+    "expected": [
+      "solution.html"
+    ]
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "Which projects are listed in solution.html?",
+    "expected": [
+      "solution.html"
+    ]
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "What is the birthday invitation about?",
+    "expected": [
+      "birthday-invite.html"
+    ]
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "What language is used in building the frontend?",
+    "expected": [
+      "index.html"
+    ]
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "What database is used?",
+    "expected": []
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "Does this repository use React?",
+    "expected": []
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "/file unknown.html",
+    "expected": []
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "Compare index.html and solution.html",
+    "expected": [
+      "index.html",
+      "solution.html"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "/def Command.parse_args",
+    "expected": [
+      "src/click/core.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "/def prompt",
+    "expected": [
+      "src/click/termui.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Where is the progressbar function defined?",
+    "expected": [
+      "src/click/termui.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "/def totally_missing_symbol",
+    "expected": []
+  },
+  {
+    "repo": "pallets/click",
+    "question": "How can I hide a password while typing?",
+    "expected": [
+      "src/click/termui.py",
+      "docs/option-decorators.md",
+      "tests/test_termui.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "How to use CliRunner to test commands?",
+    "expected": [
+      "src/click/testing.py",
+      "docs/testing.md"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "/file src/itsdangerous/signer.py",
+    "expected": [
+      "src/itsdangerous/signer.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "Explain the purpose of timed.py",
+    "expected": [
+      "src/itsdangerous/timed.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "/def imaginary_function",
+    "expected": []
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "How do I use a URL safe serializer?",
+    "expected": [
+      "src/itsdangerous/url_safe.py",
+      "src/itsdangerous/serializer.py"
+    ]
+  }
+]

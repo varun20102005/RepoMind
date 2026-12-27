@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RepoMind · Local console</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#192f2b;font:16px/1.5 system-ui,sans-serif}header{background:#123d35;color:white}nav,main{max-width:1100px;padding:20px;margin:auto}nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav b{font-size:23px;letter-spacing:-1px}nav a{margin-left:auto;color:#b3ead0}main{display:grid;grid-template-columns:minmax(220px,29%) minmax(0,1fr);gap:22px;margin-top:16px}aside,article{background:white;border:1px solid #d9e1db;border-radius:18px;padding:22px;align-self:start}h1{font-size:29px;line-height:1.2;letter-spacing:-1px;margin:8px 0 22px}h2{font-size:17px;margin:0 0 10px}small,label,summary{font-size:14px;color:#516862}button,input,select,textarea{font:inherit;padding:10px 13px;border:1px solid #c8d5cc;border-radius:9px;background:white;color:inherit;max-width:100%}textarea,select,input[type=text]{width:100%;margin:7px 0;resize:vertical}button{cursor:pointer;font-weight:600;font-size:14px}button.primary{background:#14604e;color:white;border-color:#14604e}button:disabled{opacity:.5;cursor:wait}button:hover{border-color:#098566}hr{border:none;border-top:1px solid #e2e8e4;margin:24px 0}a{color:#106953;overflow-wrap:anywhere}pre{font:15px/1.65 system-ui;white-space:pre-wrap;overflow-wrap:anywhere}#msg{background:#e5f4ec;padding:10px 13px;border-radius:9px;display:block;margin:16px 0}#job{display:block;margin-top:12px;overflow-wrap:anywhere}#sources a{display:block;font:13px/1.8 monospace}summary{cursor:pointer;overflow-wrap:anywhere;padding:8px 0}#tag{font:12px monospace;color:#a7efcb;letter-spacing:1px}#ask{margin-left:auto}@media(max-width:720px){main{grid-template-columns:1fr;margin-top:0}aside,article{padding:16px}}
+</style>
+<header><nav><b>RepoMind</b><span id="tag">LOCAL CONSOLE</span><a href="/docs">API docs ↗</a></nav></header>
+<main><aside><h2>Repositories</h2><form id="index"><label for="name">Public GitHub URL or owner/repo</label><input id="name" type="text" placeholder="pallets/click" required>
+<button id="add" class="primary">Index or refresh</button></form><small id="job" role="status"></small><hr>
+<label for="repo">Search this repository</label><select id="repo"></select><small id="stats"></small><hr>
+<h2>Recent questions</h2><div id="past"></div></aside>
+<article><small>CODE SEARCH</small><h1>Ask about your repository</h1>
+<form id="chat"><textarea id="question" aria-label="Question" rows="3" required placeholder="Where is the parse_args function defined?"></textarea>
+<div class="row"><label><input id="online" type="checkbox"> Use Gemini</label><button id="ask" class="primary">Ask RepoMind →</button></div>
+<small>Gemini sends your question and selected snippets to Google. Leave unchecked for local search.</small></form>
+<small id="msg" role="status">Choose an indexed repository to begin.</small><pre id="answer"></pre><div id="sources"></div></article></main>
+<script>
+const el=id=>document.getElementById(id), repo=el('repo'), set=(id,s)=>el(id).textContent=s;
+let repos={}, version=0;
+const post=data=>({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+async function req(url,options){const res=await fetch(url,options);if(!res.ok){const body=await res.json();throw Error(typeof body.detail==='string'?body.detail:'Check request fields')}return res}
+async function get(url){return (await req(url)).json()}
+function link(parent,item){const a=document.createElement('a');a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='['+item.id+'] '+item.file+' · lines '+item.start+'–'+item.end;parent.append(a)}
+async function historyList(){
+const n=++version,key=repo.value;el('past').replaceChildren();if(!key)return;
+const rows=await get('/api/history?repo='+encodeURIComponent(key));if(n!==version)return;
+if(!rows.length)set('past','No questions yet.');
+for(const row of rows){const d=document.createElement('details'),s=document.createElement('summary'),p=document.createElement('pre');
+s.textContent=row.question;p.textContent=row.status+' · '+row.revision.slice(0,8)+'\n'+row.answer;d.append(s,p);
+row.sources.forEach(x=>link(d,x));el('past').append(d)}}
+function selectRepo(){const info=repos[repo.value];set('stats',info?info.files+' files · '+info.chunks+' chunks · '+info.commit.slice(0,8):'No index yet');set('answer','');set('sources','');set('msg',info?'Ready · '+repo.value:'Index a public repository to begin.');historyList().catch(e=>set('past',e.message))}
+async function reload(preferred){repos=await get('/api/repos');repo.replaceChildren();for(const k of Object.keys(repos))repo.add(new Option(k,k));if(Object.hasOwn(repos,preferred))repo.value=preferred;selectRepo()}
+repo.onchange=selectRepo;
+el('index').onsubmit=async e=>{e.preventDefault();el('add').disabled=true;el('ask').disabled=true;
+try{const j=await(await req('/api/index',post({repo:el('name').value}))).json();
+while(true){const status=await get('/api/jobs/'+j.id);set('job',status.state+' · '+status.stage);if(status.state==='done'){await reload(j.repo);break}if(status.state==='failed')break;await new Promise(r=>setTimeout(r,900))}}
+catch(err){set('job',err.message)}finally{el('add').disabled=false;el('ask').disabled=false}};
+el('chat').onsubmit=async e=>{e.preventDefault();if(!repo.value)return set('msg','Index a repository first.');
+repo.disabled=el('add').disabled=el('ask').disabled=true;set('answer','');set('sources','');set('msg','Searching…');
+try{const res=await req('/api/chat',post({repo:repo.value,question:el('question').value,gemini:el('online').checked}));
+const reader=res.body.pipeThrough(new TextDecoderStream()).getReader();let pending='',finished=false;
+while(true){const {value,done}=await reader.read();if(done)break;pending+=value;const lines=pending.split('\n');pending=lines.pop();
+for(const line of lines){const event=JSON.parse(line);
+if(event.type==='sources'){set('msg',event.route+' · '+event.items.length+' retrieved');event.items.forEach(item=>link(el('sources'),item))}
+if(event.type==='text')el('answer').append(document.createTextNode(event.text));
+if(event.type==='warning')el('answer').append(document.createTextNode('\n'+event.message));
+if(event.type==='done'){finished=true;set('msg','Status · '+event.status)}}}
+if(!finished)set('msg','Stream interrupted. Answer incomplete.');await historyList()}
+catch(err){set('msg',err.message)}finally{repo.disabled=el('add').disabled=el('ask').disabled=false}};
+reload('pallets/click').catch(e=>set('msg',e.message));
+</script></html>

@@ -1,0 +1,40 @@
+name: Verify RepoMind
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      neo4j:
+        image: neo4j:5.26-community
+        ports: ["7687:7687"]
+        env:
+          NEO4J_AUTH: neo4j/throwaway-ci-only
+        options: >-
+          --health-cmd "cypher-shell -u neo4j -p throwaway-ci-only 'RETURN 1'"
+          --health-interval 10s --health-timeout 8s --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install -r requirements.txt
+      - run: npm ci && npm test && npm run build
+        working-directory: frontend
+      - run: python -m pytest -q
+        env:
+          CI_NEO4J_TEST: "1"
+          NEO4J_PASSWORD: throwaway-ci-only
+      - run: docker compose config --quiet
+      - run: docker build -t repomind:ci .
+      - name: Check combined app
+        run: |
+          docker run --rm -d --name repomind-test -p 127.0.0.1:8001:8001 repomind:ci
+          trap 'docker stop repomind-test' EXIT
+          curl --retry 15 --retry-delay 2 --retry-connrefused -fsS http://127.0.0.1:8001/api/health | python -c "import json,sys; assert json.load(sys.stdin)['release'] >= 37"
+          curl -fsS http://127.0.0.1:8001/ | grep -q /assets/

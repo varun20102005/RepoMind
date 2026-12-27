@@ -1,0 +1,285 @@
+{
+  "k": 5,
+  "evaluated": 18,
+  "skipped": 0,
+  "missing": [],
+  "precision_at_k": 0.2154,
+  "recall_at_k": 0.859,
+  "mrr_at_k": 0.9231,
+  "negative_accuracy": 1,
+  "median_ms": 2.995,
+  "cases": [
+    {
+      "repo": "varun20102005/portfolio.html",
+      "question": "What does solution.html do?",
+      "expected": [
+        "solution.html"
+      ],
+      "revision": "5fdd77e659468a6f705521e380acb4bf46fe235a",
+      "route": "focused",
+      "ms": 2.91,
+      "returned": [
+        "solution.html"
+      ],
+      "precision": 0.2,
+      "recall": 1.0,
+      "rr": 1.0
+    },
+    {
+      "repo": "varun20102005/portfolio.html",
+      "question": "Which projects are listed in solution.html?",
+      "expected": [
+        "solution.html"
+      ],
+      "revision": "5fdd77e659468a6f705521e380acb4bf46fe235a",
+      "route": "focused",
+      "ms": 0.76,
+      "returned": [
+        "solution.html"
+      ],
+      "precision": 0.2,
+      "recall": 1.0,
+      "rr": 1.0
+    },
+    {
+      "repo": "varun20102005/portfolio.html",
+      "question": "What is the birthday invitation about?",
+      "expected": [
+        "birthday-invite.html"
+      ],
+      "revision": "5fdd77e659468a6f705521e380acb4bf46fe235a",
+      "route": "focused",
+      "ms": 6.81,
+      "returned": [
+        "birthday-invite.html"
+      ],
+      "precision": 0.2,
+      "recall": 1.0,
+      "rr": 1.0
+    },
+    {
+      "repo": "varun20102005/portfolio.html",
+      "question": "What language is used in building the frontend?",
+      "expected": [
+        "index.html"
+      ],
+      "revision": "5fdd77e659468a6f705521e380acb4bf46fe235a",
+      "route": "stack",
+      "ms": 0.98,
+      "returned": [
+        "index.html"
+      ],
+      "precision": 0.2,
+      "recall": 1.0,
+      "rr": 1.0
+    },
+    {
+      "repo": "varun20102005/portfolio.html",
+      "question": "What database is used?",
+      "expected": [],
+      "revision": "5fdd77e659468a6f705521e380acb4bf46fe235a",
+      "route": "stack",
+      "ms": 0.26,
+      "returned": [],
+      "abstained": true
+    },
+    {
+      "repo": "varun20102005/portfolio.html",
+      "question": "Does this repository use React?",
+      "expected": [],
+      "revision": "5fdd77e659468a6f705521e380acb4bf46fe235a",
+      "route": "stack",
+      "ms": 0.64,
+      "returned": [],
+      "abstained": true
+    },
+    {
+      "repo": "varun20102005/portfolio.html",
+      "question": "/file unknown.html",
+      "expected": [],
+      "revision": "5fdd77e659468a6f705521e380acb4bf46fe235a",
+      "route": "file",
+      "ms": 0.68,
+      "returned": [],
+      "abstained": true
+    },
+    {
+      "repo": "varun20102005/portfolio.html",
+      "question": "Compare index.html and solution.html",
+      "expected": [
+        "index.html",
+        "solution.html"
+      ],
+      "revision": "5fdd77e659468a6f705521e380acb4bf46fe235a",
+      "route": "focused",
+      "ms": 1.53,
+      "returned": [
+        "index.html",
+        "solution.html"
+      ],
+      "precision": 0.4,
+      "recall": 1.0,
+      "rr": 1.0
+    },
+    {
+      "repo": "pallets/click",
+      "question": "/def Command.parse_args",
+      "expected": [
+        "src/click/core.py"
+      ],
+      "revision": "fb0a8e1a6283e5267478120a6cc0a01909fff3b0",
+      "route": "ast",
+      "ms": 555.4,
+      "returned": [
+        "src/click/core.py"
+      ],
+      "precision": 0.2,
+      "recall": 1.0,
+      "rr": 1.0
+    },
+    {
+      "repo": "pallets/click",
+      "question": "/def prompt",
+      "expected": [
+        "src/click/termui.py"
+      ],
+      "revision": "fb0a8e1a6283e5267478120a6cc0a01909fff3b0",
+      "route": "ast",
+      "ms": 455.35,
+      "returned": [
+        "src/click/termui.py",
+        "src/click/termui.py",
+        "src/click/termui.py"
+      ],
+      "precision": 0.2,
+      "recall": 1.0,
+      "rr": 1.0
+    },
+    {
+      "repo": "pallets/click",
+      "question": "Where is the progressbar function defined?",
+      "expected": [
+        "src/click/termui.py"
+      ],
+      "revision": "fb0a8e1a6283e5267478120a6cc0a01909fff3b0",
+      "route": "ast",
+      "ms": 396.45,
+      "returned": [
+        "src/click/termui.py",
+        "src/click/termui.py",
+        "src/click/termui.py"
+      ],
+      "precision": 0.2,
+      "recall": 1.0,
+      "rr": 1.0
+    },
+    {
+      "repo": "pallets/click",
+      "question": "/def totally_missing_symbol",
+      "expected": [],
+      "revision": "fb0a8e1a6283e5267478120a6cc0a01909fff3b0",
+      "route": "ast",
+      "ms": 476.38,
+      "returned": [],
+      "abstained": true
+    },
+    {
+      "repo": "pallets/click",
+      "question": "How can I hide a password while typing?",
+      "expected": [
+        "src/click/termui.py",
+        "docs/option-decorators.md",
+        "tests/test_termui.py"
+      ],
+      "revision": "fb0a8e1a6283e5267478120a6cc0a01909fff3b0",
+      "route": "hybrid",
+      "ms": 16696.77,
+      "returned": [
+        "tests/test_termui.py",
+        "tests/typing/typing_password_option.py",
+        "docs/option-decorators.md",
+        "tests/test_termui.py",
+        "tests/test_termui.py"
+      ],
+      "precision": 0.4,
+      "recall": 0.6666666666666666,
+      "rr": 1.0
+    },
+    {
+      "repo": "pallets/click",
+      "question": "How to use CliRunner to test commands?",
+      "expected": [
+        "src/click/testing.py",
+        "docs/testing.md"
+      ],
+      "revision": "fb0a8e1a6283e5267478120a6cc0a01909fff3b0",
+      "route": "focused",
+      "ms": 26.86,
+      "returned": [
+        "tests/test_commands.py"
+      ],
+      "precision": 0.0,
+      "recall": 0.0,
+      "rr": 0.0
+    },
+    {
+      "repo": "pallets/itsdangerous",
+      "question": "/file src/itsdangerous/signer.py",
+      "expected": [
+        "src/itsdangerous/signer.py"
+      ],
+      "revision": "672971d66a2ef9f85151e53283113f33d642dabd",
+      "route": "file",
+      "ms": 2.24,
+      "returned": [
+        "src/itsdangerous/signer.py"
+      ],
+      "precision": 0.2,
+      "recall": 1.0,
+      "rr": 1.0
+    },
+    {
+      "repo": "pallets/itsdangerous",
+      "question": "Explain the purpose of timed.py",
+      "expected": [
+        "src/itsdangerous/timed.py"
+      ],
+      "revision": "672971d66a2ef9f85151e53283113f33d642dabd",
+      "route": "focused",
+      "ms": 2.67,
+      "returned": [
+        "src/itsdangerous/timed.py"
+      ],
+      "precision": 0.2,
+      "recall": 1.0,
+      "rr": 1.0
+    },
+    {
+      "repo": "pallets/itsdangerous",
+      "question": "/def imaginary_function",
+      "expected": [],
+      "revision": "672971d66a2ef9f85151e53283113f33d642dabd",
+      "route": "ast",
+      "ms": 27.56,
+      "returned": [],
+      "abstained": true
+    },
+    {
+      "repo": "pallets/itsdangerous",
+      "question": "How do I use a URL safe serializer?",
+      "expected": [
+        "src/itsdangerous/url_safe.py",
+        "src/itsdangerous/serializer.py"
+      ],
+      "revision": "672971d66a2ef9f85151e53283113f33d642dabd",
+      "route": "focused",
+      "ms": 3.08,
+      "returned": [
+        "src/itsdangerous/url_safe.py"
+      ],
+      "precision": 0.2,
+      "recall": 0.5,
+      "rr": 1.0
+    }
+  ]
+}

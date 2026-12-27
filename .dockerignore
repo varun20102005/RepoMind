@@ -1,0 +1,14 @@
+*
+!backend/
+!backend/**
+!frontend/
+!frontend/**
+!requirements.txt
+frontend/node_modules
+frontend/dist
+**/.env*
+**/__pycache__
+**/*.pyc
+**/.git
+!evaluation/
+!evaluation/*.json

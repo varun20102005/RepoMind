@@ -1,0 +1,10 @@
+services:
+  repomind:
+    build: .
+    ports:
+      - "127.0.0.1:8001:8001"
+    volumes:
+      - repomind-data:/srv/data
+    restart: unless-stopped
+volumes:
+  repomind-data:

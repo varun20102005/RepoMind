@@ -1,0 +1,12 @@
+[
+  {"repo":"varun20102005/portfolio.html","question":"What can visitors find on contact.html?","expected":["contact.html"]},
+  {"repo":"varun20102005/portfolio.html","question":"Show me refund-policy.html","expected":[]},
+  {"repo":"varun20102005/portfolio.html","question":"Which films are mentioned on the movie ranking page?","expected":["movie-ranking.html"]},
+  {"repo":"pallets/click","question":"How can I test a CLI with CliRunner?","expected":["src/click/testing.py","docs/testing.md"]},
+  {"repo":"pallets/click","question":"How are files opened lazily?","expected":["src/click/utils.py","docs/handling-files.md"]},
+  {"repo":"pallets/click","question":"/def CliRunner.invoke","expected":["src/click/testing.py"]},
+  {"repo":"pallets/click","question":"/file src/click/nonexistent_module.py","expected":[]},
+  {"repo":"pallets/itsdangerous","question":"Where is TimedSerializer defined?","expected":["src/itsdangerous/timed.py"]},
+  {"repo":"pallets/itsdangerous","question":"Explain the job of url_safe.py","expected":["src/itsdangerous/url_safe.py"]},
+  {"repo":"pallets/itsdangerous","question":"Show me postgres_adapter.py","expected":[]}
+]

@@ -1,0 +1,13 @@
+GitPython
+sentence-transformers
+qdrant-client
+python-dotenv
+google-genai
+fastapi
+uvicorn
+pytest
+transformers
+httpx[socks]
+numpy
+neo4j>=5,<7
+langgraph>=1,<2

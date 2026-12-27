@@ -1,0 +1,464 @@
+"""RepoMind local API. Run one Uvicorn worker on loopback."""
+from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
+from backend import workspace, guardrails, grounding
+from contextlib import closing, asynccontextmanager
+import json
+import logging
+import re
+import os
+from pathlib import Path
+import sqlite3
+from time import perf_counter, monotonic
+from collections import deque
+from threading import Lock
+from backend.fast_retrieval import hybrid_search, io_lock, overview, wants_overview, requested_file, file_hits
+from urllib.parse import quote
+from uuid import uuid4
+
+import httpx
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import StreamingResponse, FileResponse
+from pydantic import BaseModel, Field
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from backend import repositories as r, stack, focus, graph, workflows
+from backend.hybrid import symbol_query, identifiers
+from backend.generator import SYSTEM, NO_ANSWER, build_prompt
+
+log = logging.getLogger("uvicorn.error")
+
+
+
+def sql(statement, *values):
+    with closing(sqlite3.connect(r.base()/"assistant.sqlite3",timeout=15)) as db, db:
+        db.row_factory = sqlite3.Row
+        return [dict(row) for row in db.execute(statement, values)]
+
+
+def prepare_store():
+    r.base().mkdir(exist_ok=True,parents=True)
+    sql("""CREATE TABLE IF NOT EXISTS jobs (
+        id TEXT PRIMARY KEY, repo TEXT, state TEXT, stage TEXT,
+        created TEXT DEFAULT CURRENT_TIMESTAMP)""")
+    sql("""CREATE TABLE IF NOT EXISTS turns (
+        id INTEGER PRIMARY KEY, repo TEXT, revision TEXT, question TEXT,
+        answer TEXT, sources TEXT, status TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP)""")
+    if "grounding" not in {row["name"] for row in sql("PRAGMA table_info(turns)")}:
+        sql("ALTER TABLE turns ADD COLUMN grounding TEXT")
+    sql("UPDATE jobs SET state='failed', stage='Server restarted' WHERE state IN ('queued','running')")
+
+
+@asynccontextmanager
+async def lifespan(app):
+    from dotenv import load_dotenv
+    load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+    app.state.accounts = workspace.accounts()
+    app.state.windows = {}
+    app.state.window_lock = Lock()
+    app.state.limits = {action:max(0,int(os.getenv("REPOMIND_"+action+"_PER_MINUTE","0")))
+                        for action in ("CHAT","INDEX")}
+    for user in list(app.state.accounts) or [None]:
+        token = workspace.current.set(user)
+        try:
+            prepare_store()
+        finally:
+            workspace.current.reset(token)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        app.state.pool = pool
+        yield
+
+
+app = FastAPI(title="RepoMind", version="2.0", lifespan=lifespan,
+              description="Local API. Index public repositories, search snapshots and stream cited answers.")
+app.add_middleware(workspace.WorkspaceAuth)
+hosts = ["127.0.0.1","localhost","testserver"]
+for host in (os.getenv("RENDER_EXTERNAL_HOSTNAME",""), os.getenv("REPOMIND_HOST","")):
+    if re.fullmatch(r"[A-Za-z0-9.-]+",host):
+        hosts.append(host)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
+
+
+def capacity(action):
+    """Optional per-workspace, per-process sliding window."""
+    limit = app.state.limits[action]
+    if limit:
+        with app.state.window_lock:
+            now = monotonic()
+            window = app.state.windows.setdefault((workspace.current.get(),action),deque())
+            while window and window[0] <= now - 60:
+                window.popleft()
+            if len(window) >= limit:
+                delay = min(60, int(60 - now + window[0]) + 1)
+                raise HTTPException(429,f"Request limit reached. Try again in {delay} seconds.",
+                                    headers={"Retry-After":str(delay)})
+            window.append(now)
+
+
+class IndexRequest(BaseModel):
+    branch: str | None = Field(default=None, min_length=1, max_length=180)
+    repo: str = Field(min_length=1,max_length=200)
+    full: bool = False
+
+
+class Question(BaseModel):
+    repo: str = Field(min_length=1,max_length=200)
+    question: str = Field(min_length=1,max_length=4000)
+    gemini: bool = False
+    previous_id: int | None = Field(default=None, gt=0)
+    revision: str | None = Field(default=None,max_length=64)
+
+
+def name_of(value):
+    try:
+        return r.slug(value)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
+
+
+def build(name, full, progress, branch=None):
+    state = r.registry()
+    prev = state["repos"].get(name)
+    path = r.base()/(r.key(name)+".git")
+    path.mkdir(exist_ok=True)
+    ref = "refs/heads/" + branch if branch else "HEAD"
+    progress("Fetching Git " + ref)
+    if not (path/"HEAD").exists():
+        r.git(path,"init","--bare")
+    r.git(path,"fetch","--no-tags","--depth=1",f"https://github.com/{name}.git",ref)
+    commit = r.git(path,"rev-parse","FETCH_HEAD").decode().strip()
+    if not full and prev and prev["commit"] == commit and prev["profile"] == r.PROFILE:
+        return "Already indexed "+commit[:10]
+    progress("Reading Git blobs")
+    docs = r.read_tree(path,commit)
+    progress(f"Chunking {len(docs)} files")
+    from backend.chunking import chunk_document
+    def encode(chunks):
+        import numpy as np
+        batches = []
+        for start in range(0,len(chunks),128):
+            progress(f"Embedding {start} of {len(chunks)} new chunks complete")
+            batches.append(r.encode(chunks[start:start+128]))
+        return np.vstack(batches)
+    chunks,matrix,fresh = r.assemble(docs,None if full else prev,chunk_document,encode)
+    progress(f"Saving {len(chunks)} points to Qdrant")
+    r.publish(state,name,commit,docs,chunks,matrix,fresh)
+    return f"{commit[:10]} | {fresh} embedded | {len(chunks)-fresh} reused"
+
+
+def run_job(job,name,full,branch=None):
+    def update(stage,state="running"):
+        sql("UPDATE jobs SET stage=?,state=? WHERE id=?",stage,state,job)
+    try:
+        update("Waiting for index access")
+        with io_lock:
+            result = build(name,full,update,branch) if branch else build(name,full,update)
+        update(result,"done")
+    except Exception as exc:
+        log.exception("Index job %s failed",job)
+        update(f"{type(exc).__name__} during indexing. See server terminal.","failed")
+
+
+@app.get("/",include_in_schema=False)
+def home():
+    dist = Path(__file__).resolve().parents[1]/"frontend"/"dist"/"index.html"
+    if os.getenv("REPOMIND_WEB") == "1" and dist.is_file():
+        return FileResponse(dist,headers={"Cache-Control":"no-store"})
+    return FileResponse(Path(__file__).with_name("console.html"))
+
+
+@app.get("/api/health")
+def health():
+    return {"status":"ok","indexed":len(r.registry()["repos"]),"overview":True,"file_lookup":True,"stack":True,"routing_version":2,"branches":True,"evaluation":True,"workflows":True,"guardrails":True,"grounding":True,"nli":bool(os.getenv("REPOMIND_NLI_MODEL","").strip()),"neo4j_configured":os.getenv("REPOMIND_NEO4J")=="1" and bool(os.getenv("NEO4J_PASSWORD")),"release":38,"workspace":workspace.current.get()}
+
+
+@app.get("/api/repos")
+def repos():
+    return r.registry()["repos"]
+
+
+@app.post("/api/index", status_code=202)
+def index(body:IndexRequest):
+    name = name_of(body.repo)
+    if body.branch and (not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_./-]*",body.branch)
+                        or ".." in body.branch or any(not part or part.startswith(".") or part.endswith((".",".lock"))
+                                                      for part in body.branch.split("/"))):
+        raise HTTPException(422,"Invalid branch name")
+    capacity("INDEX")
+    job = uuid4().hex
+    sql("INSERT INTO jobs(id,repo,state,stage) VALUES(?,?,'queued','Queued')",job,name)
+    app.state.pool.submit(copy_context().run,run_job,job,name,body.full,body.branch)
+    return {"id":job,"repo":name}
+
+
+@app.get("/api/jobs/{job_id}")
+def job(job_id:str):
+    rows = sql("SELECT * FROM jobs WHERE id=?",job_id)
+    if not rows:
+        raise HTTPException(404,"Unknown job")
+    return rows[0]
+
+
+@app.get("/api/history")
+def history(repo:str,limit:int=Query(20,ge=1,le=100)):
+    rows = sql("SELECT * FROM turns WHERE repo=? ORDER BY id DESC LIMIT ?",name_of(repo),limit)
+    for row in rows:
+        row["sources"] = json.loads(row["sources"])
+        row["grounding"] = json.loads(row["grounding"]) if row.get("grounding") else None
+    return rows
+
+
+def retrieve(name,entry,question):
+    symbol = symbol_query(question)
+    path = r.folder(entry)
+    if question.lower() in ("/docs","/review","generate documentation","review this repository"):
+        kind = "review" if "review" in question.lower() else "docs"
+        return kind, workflows.run(path,kind)
+    if symbol:
+        matches = r.definitions(r.read(path/"files.json"),symbol)
+        return "ast",[dict(file_path=f,start_line=a,end_line=b,content=s)
+                      for s,f,a,b in matches[:30]]
+    target = requested_file(question)
+    if target and (question.startswith("/file ") or focus.references(question)):
+        return "file", file_hits(path, target)
+    if re.fullmatch(r"[A-Za-z_]\w*\.[A-Za-z_]\w*",question):
+        matches = r.definitions(focus.docs(path),question)
+        if matches:
+            return "ast",[dict(file_path=f,start_line=a,end_line=b,content=s) for s,f,a,b in matches[:30]]
+    linked = graph.lookup(path,question,name,entry.get("commit"))
+    if linked:
+        return linked
+    if focus.references(question):
+        return focus.resolve(path, question)
+    topic = stack.intent(question)
+    if topic:
+        return "stack", stack.report(path, topic)
+    if wants_overview(question):
+        return "overview", overview(path)
+    focused = focus.resolve(path, focus.rewrite(question))
+    if focused:
+        return focused
+    hits = hybrid_search(name, path, question)
+    # Add source for a named class to explanatory answers alongside ranked passages.
+    names = sorted(t for t in identifiers(question) if t[0].isupper() and "_" not in t)
+    if len(names) == 1:
+        code = {p: doc for p, doc in focus.docs(path).items()
+                if p.endswith(".py") and names[0] in doc["content"]}
+        found = r.definitions(code, names[0])
+        found.sort(key=lambda row: (not row[1].startswith("src/"), row[1].startswith("tests/"), row[1]))
+        if found:
+            _, file, start, last = found[0]
+            if not any(h["file_path"] == file and h["start_line"] <= start <= h["end_line"] for h in hits):
+                lines = code[file]["content"].splitlines()[start-1:min(last,start+24)]
+                text = "\n".join(lines)[:1800]
+                hits = list(hits)
+                hits.insert(1,dict(file_path=file,start_line=start,end_line=start+text.count("\n"),content=text))
+    return "hybrid", hits[:5]
+
+
+def generate(question,hits):
+    from dotenv import load_dotenv
+    from google import genai
+    from google.genai import errors,types
+    load_dotenv(r.BASE.parents[1]/".env")
+    key = os.getenv("GEMINI_API_KEY")
+    models = [os.getenv(k,"").strip().removeprefix("models/") for k in
+              ("GEMINI_MODEL","GEMINI_FALLBACK_MODEL")]
+    if not key or not models[0]:
+        raise ValueError("Missing Gemini configuration")
+    opts = types.HttpOptions(timeout=int(os.getenv("GEMINI_TIMEOUT_MS","12000")),
+                              retry_options=types.HttpRetryOptions(attempts=1))
+    with closing(genai.Client(api_key=key,http_options=opts)) as client:
+        for model in dict.fromkeys(filter(None,models)):
+            sent = False
+            try:
+                stream = client.models.generate_content_stream(model=model,contents=build_prompt(question,hits),
+                            config=types.GenerateContentConfig(system_instruction=SYSTEM))
+                reason = None
+                with closing(stream):
+                    for chunk in stream:
+                        if chunk.candidates:
+                            finish = chunk.candidates[0].finish_reason
+                            if finish:
+                                reason = getattr(finish,"value",finish)
+                        if chunk.text and (sent or chunk.text.strip()):
+                            sent = True
+                            yield chunk.text
+                if sent and reason and reason != "STOP":
+                    raise RuntimeError("Stream incomplete")
+                return
+            except (errors.APIError,httpx.TimeoutException,TimeoutError) as exc:
+                if sent or getattr(exc,"code",None) not in (None,404,500,502,503,504):
+                    raise
+    raise RuntimeError("No model available")
+
+
+def events(name,entry,question,gemini,prior=None):
+    def validate_citations(text, passages):
+        ids = re.findall(r"\[([0-9]{1,6})\]",text)
+        return bool(ids) and all(1 <= int(i) <= len(passages) for i in ids)
+    revision = entry["commit"]
+    query = focus.followup(question, prior)
+    if guardrails.reject(question) or guardrails.reject(query):
+        yield {"type":"start","repo":name,"revision":revision,"blocked":True}
+        yield {"type":"text","text":guardrails.BLOCKED}
+        yield {"type":"done","status":"blocked","id":None}
+        return
+    report = None
+    received = False
+    turn_id = None
+    answer,refs,status = "",[],"interrupted"
+    try:
+        yield {"type":"start","repo":name,"revision":revision}
+        started = perf_counter()
+        route,hits = retrieve(name,entry,query)
+        natural = not query.startswith("/")
+        enrich = gemini and natural and (
+            route == "overview" or (route == "stack" and hits and not hits[0].get("inventory_only")
+            and stack.intent(query) not in ("languages","frontend")))
+        if enrich and route == "stack":
+            facts = hits[0]["summary"].splitlines()
+            hits = [dict(h) for h in hits]
+            for i,h in enumerate(hits,1):
+                h["content"] = "Static inventory, runtime unverified. " + " ".join(
+                    row for row in facts if f"[{i}]" in row)[:1400]
+        generating = bool(hits and gemini and (enrich or route in ("hybrid","focused","graph") and not query.startswith("/")))
+        if generating and guardrails.suspicious(hits):
+            generating = False
+            route, hits = "guardrail", []
+        hits = guardrails.clean(hits)
+        elapsed = round((perf_counter()-started)*1000, 2)
+        log.info("route=%s retrieval_ms=%.2f hits=%d", route, elapsed, len(hits))
+        for i,h in enumerate(hits,1):
+            if h.get("inventory_only"):
+                continue
+            file,a,b = h["file_path"],h["start_line"],h["end_line"]
+            refs.append(dict(id=i,file=file,start=a,end=b,
+                url=f"https://github.com/{name}/blob/{revision}/{quote(file)}#L{a}-L{b}"))
+        sources = {"type":"sources","route":route,"items":refs,"retrieval_ms":elapsed,"generating":generating,"context_used":query != question}
+        if route == "graph" and hits:
+            sources["graph_backend"] = hits[0].get("graph_backend", "local")
+        if route == "overview" and hits and not generating:
+            sources["intro"] = hits[0]["summary"].split("\n\n", 1)[0]
+        yield sources
+        if route == "guardrail":
+            answer, status = guardrails.UNTRUSTED, "blocked"
+        elif route in ("docs","review"):
+            title = hits[0]["summary"] if hits else "No indexed files."
+            answer = title + "".join(f"\n\n[{i}] {h['file_path']} · L{h['start_line']}\n{h['content']}"
+                                     for i,h in enumerate(hits,1) if "file_path" in h)
+            status = "local"
+        elif route == "stack" and not generating:
+            answer = hits[0]["summary"] if hits else "No supported technology evidence found in the indexed files."
+            status = "stack"
+        elif route == "file":
+            if len(hits) == 1:
+                answer, status = hits[0]["content"], "file"
+            elif hits:
+                answer, status = "Several files match. Choose a path below (up to 20 shown).", "file_choices"
+            else:
+                answer, status = "This file is not indexed in this repository. Check its spelling and path.", "file_missing"
+        elif not hits:
+            answer,status = NO_ANSWER,"no_results"
+        elif route == "overview" and not generating:
+            answer = hits[0]["summary"] + "\n\n" + "\n\n".join(
+                f"[{i}] {h['content']}" for i,h in enumerate(hits,1))
+            status = "local"
+        elif not generating:
+            answer = "\n\n".join(f"[{i}] {h.get('local') or h['content'][:900]}" for i,h in enumerate(hits,1))
+            status = route if route=="ast" else "local"
+        else:
+            output = guardrails.OutputFilter()
+            with closing(generate(query,hits)) as stream:
+                for chunk in stream:
+                    received = True
+                    for text in output.feed(chunk):
+                        answer += text
+                        yield {"type":"text","text":text}
+                for text in output.flush():
+                    answer += text
+                    yield {"type":"text","text":text}
+            if not answer.strip():
+                raise RuntimeError("Empty stream")
+            status = ("insufficient_evidence" if answer.strip()==NO_ANSWER else
+                      "success" if validate_citations(answer,hits) else "invalid_citations")
+            if status in ("success", "invalid_citations"):
+                report = grounding.evaluate(answer, hits)
+        if not generating:
+            answer = guardrails.redact(answer)
+            yield {"type":"text","text":answer}
+    except Exception as exc:
+        log.warning("Request failed (%s)",type(exc).__name__)
+        status = "interrupted" if answer or received else "error"
+        if not answer and not received and refs:
+            status = "retrieval_only"
+            answer = hits[0].get("summary") or "Generation unavailable. Local excerpts follow.\n" + "\n\n".join(
+                f"[{i}] {h['content'][:350]}" for i,h in enumerate(hits,1))
+            yield {"type":"text","text":answer}
+        yield {"type":"warning","message":f"{type(exc).__name__}. Check configuration. Any partial answer is incomplete."}
+    finally:
+        saved = sql("INSERT INTO turns(repo,revision,question,answer,sources,status,grounding) VALUES(?,?,?,?,?,?,?) RETURNING id",
+                    name,revision,question,answer,json.dumps(refs),status,json.dumps(report) if report else None)
+        if saved and isinstance(saved, list):
+            turn_id = saved[0]["id"]
+    yield {"type":"done","status":status,"id":turn_id,"grounding":report}
+
+
+@app.get("/api/evaluation")
+def evaluation(repo:str):
+    name = name_of(repo)
+    entry = r.registry()["repos"].get(name)
+    if not entry:
+        raise HTTPException(404,"Unknown repository")
+    folder = Path(__file__).resolve().parents[1] / "evaluation"
+    runs = []
+    for key,title in (("baseline","Before filename fix"), ("hybrid","Hybrid"),
+                      ("multi","Multi-query"), ("reranked","Multi-query + reranker")):
+        data = r.read(folder / (key+".json"), {})
+        cases = [c for c in data.get("cases", []) if c["repo"]==name and c["revision"]==entry["commit"]]
+        if not cases:
+            continue
+        def avg(field):
+            values = [c[field] for c in cases if field in c]
+            return round(sum(values)/len(values),4) if values else None
+        runs.append(dict(title=title,precision=avg("precision"),recall=avg("recall"),
+                         mrr=avg("rr"),abstention=avg("abstained"),k=data["k"],cases=cases))
+    stats = sql("SELECT status, COUNT(*) AS count FROM turns WHERE repo=? AND revision=? GROUP BY status",name,entry["commit"])
+    # Aggregate only counters, without exposing past answer text to the dashboard.
+    reviews = sql("""SELECT COUNT(*) AS assessed,
+            SUM(json_extract(grounding,'$.needs_review')) AS flagged,
+            SUM(json_extract(grounding,'$.nli')='completed') AS semantic
+            FROM turns WHERE repo=? AND revision=? AND grounding IS NOT NULL""",
+            name,entry["commit"])
+    saved = r.read(folder/"release-results.json",{})
+    timing = saved.get("architecture",{}).get(name)
+    if timing and timing.get("revision") != entry["commit"]:
+        timing = None
+    return {"runs":runs, "stats":stats,"revision":entry["commit"],
+            "architecture":timing,"reviews":reviews[0] if reviews else None}
+
+
+@app.post("/api/chat")
+def chat(body:Question):
+    """One JSON object per line. Read through the final done event to check status."""
+    name = name_of(body.repo)
+    entry = r.registry()["repos"].get(name)
+    if not entry:
+        raise HTTPException(404,"Index that repository first")
+    if not body.question.strip():
+        raise HTTPException(422,"Empty question")
+    if body.revision and body.revision != entry["commit"]:
+        raise HTTPException(409, "Repository changed. Reload repositories before asking again.")
+    capacity("CHAT")
+    prior = None
+    if body.previous_id:
+        rows = sql("SELECT status,sources FROM turns WHERE id=? AND repo=? AND revision=?",
+                   body.previous_id,name,entry["commit"])
+        if rows:
+            prior = dict(rows[0], sources=json.loads(rows[0]["sources"]))
+    def lines():
+        with closing(events(name,entry,body.question.strip(),body.gemini,prior)) as stream:
+            for event in stream:
+                yield json.dumps(event)+"\n"
+    return StreamingResponse(lines(),media_type="application/x-ndjson",
+                              headers={"Cache-Control":"no-store","X-Accel-Buffering":"no"})
