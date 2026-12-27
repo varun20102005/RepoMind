@@ -284,3 +284,7 @@ First overview retrieval took 6.48 ms and did not import backend.embeddings. The
 - [ ] Evaluate trained NLI weights on unseen labeled claims, including paraphrases and conflicting sources.
 - [ ] Verify live Gemini streaming, public GitHub branch fetch, optional LangGraph and Neo4j, Docker execution and hosted CI in a connected environment.
 - [ ] Review identity, TLS, tenant secrets, retention and alerting before public hosting.
+
+## Hosted verification
+
+GitHub Actions executed 204 backend tests including the Bolt round trip. The initial Docker image built, but the first HTTP probe encountered a startup connection reset. The revised check polls readiness before validating the API and compiled UI. Render reported a live deployment for commit 4137b7f. Authenticated hosted indexing and live Gemini generation remain unverified.
