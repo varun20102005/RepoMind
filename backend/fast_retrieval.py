@@ -180,6 +180,9 @@ def cached_search(name, path, question, rerank=False, multi=False):
             by_id = {h["chunk_id"]:h for group in reversed(variants) for h in group}
             merged = fuse(variants[0], variants[1], top_k=15)
             hits = [by_id[h["chunk_id"]] for h in merged]
+    if not hits:
+        from backend.evidence import page_fallback
+        hits = page_fallback(question, engine, vec)
     if rerank and hits:
         hits = rerank_hits(question, hits)
     hits = hits[:5]

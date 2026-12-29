@@ -23,7 +23,8 @@ from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend import repositories as r, stack, focus, graph, workflows
-from backend.hybrid import symbol_query, identifiers
+from backend.hybrid import symbol_query
+from backend import evidence
 from backend.generator import SYSTEM, NO_ANSWER, build_prompt
 
 log = logging.getLogger("uvicorn.error")
@@ -73,7 +74,10 @@ app = FastAPI(title="RepoMind", version="2.0", lifespan=lifespan,
               description="Local API. Index public repositories, search snapshots and stream cited answers.")
 app.add_middleware(workspace.WorkspaceAuth)
 hosts = ["127.0.0.1","localhost","testserver"]
-for host in (os.getenv("RENDER_EXTERNAL_HOSTNAME",""), os.getenv("REPOMIND_HOST","")):
+if os.getenv("RAILWAY_ENVIRONMENT_ID"):
+    hosts.append("healthcheck.railway.app")
+for host in (os.getenv("RENDER_EXTERNAL_HOSTNAME",""), os.getenv("REPOMIND_HOST",""),
+             os.getenv("RAILWAY_PUBLIC_DOMAIN", "")):
     if re.fullmatch(r"[A-Za-z0-9.-]+",host):
         hosts.append(host)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
@@ -167,6 +171,11 @@ def home():
     return FileResponse(Path(__file__).with_name("console.html"))
 
 
+@app.get("/readyz", include_in_schema=False)
+def ready():
+    return {"ready": True}
+
+
 @app.get("/api/health")
 def health():
     return {"status":"ok","indexed":len(r.registry()["repos"]),"overview":True,"file_lookup":True,"stack":True,"routing_version":2,"branches":True,"evaluation":True,"workflows":True,"guardrails":True,"grounding":True,"nli":bool(os.getenv("REPOMIND_NLI_MODEL","").strip()),"neo4j_configured":os.getenv("REPOMIND_NEO4J")=="1" and bool(os.getenv("NEO4J_PASSWORD")),"release":38,"workspace":workspace.current.get()}
@@ -239,21 +248,7 @@ def retrieve(name,entry,question):
     if focused:
         return focused
     hits = hybrid_search(name, path, question)
-    # Add source for a named class to explanatory answers alongside ranked passages.
-    names = sorted(t for t in identifiers(question) if t[0].isupper() and "_" not in t)
-    if len(names) == 1:
-        code = {p: doc for p, doc in focus.docs(path).items()
-                if p.endswith(".py") and names[0] in doc["content"]}
-        found = r.definitions(code, names[0])
-        found.sort(key=lambda row: (not row[1].startswith("src/"), row[1].startswith("tests/"), row[1]))
-        if found:
-            _, file, start, last = found[0]
-            if not any(h["file_path"] == file and h["start_line"] <= start <= h["end_line"] for h in hits):
-                lines = code[file]["content"].splitlines()[start-1:min(last,start+24)]
-                text = "\n".join(lines)[:1800]
-                hits = list(hits)
-                hits.insert(1,dict(file_path=file,start_line=start,end_line=start+text.count("\n"),content=text))
-    return "hybrid", hits[:5]
+    return "hybrid", evidence.supplement(question, focus.docs(path), hits)
 
 
 def generate(question,hits):

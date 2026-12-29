@@ -2,7 +2,7 @@ from pathlib import Path
 import json
 
 import numpy as np
-from sentence_transformers import SentenceTransformer
+import os
 
 from backend.ingestion import (
     clone_repository,
@@ -17,7 +17,40 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 
 
+class MiniLM:
+    """Local all-MiniLM-L6-v2 ONNX export with masked mean pooling."""
+    max_seq_length = 256
+
+    def __init__(self, folder):
+        import onnxruntime as ort
+        from backend.tokenization import tokenizer
+        self.tokenizer = tokenizer
+        options = ort.SessionOptions()
+        options.intra_op_num_threads = 4
+        self.session = ort.InferenceSession(str(folder / "model.onnx"), options,
+                                           providers=["CPUExecutionProvider"])
+
+    def encode(self, texts, batch_size=16, **kwargs):
+        single = isinstance(texts, str)
+        if single:
+            texts = [texts]
+        rows = []
+        step = min(batch_size, 16)
+        for offset in range(0, len(texts), step):
+            batch = self.tokenizer(texts[offset:offset+step], padding=True, truncation=True,
+                                   max_length=self.max_seq_length, return_tensors="np")
+            hidden = self.session.run(None, dict(batch))[0]
+            # L2 normalization cancels the mean denominator.
+            pooled = (hidden * batch["attention_mask"][:, :, None].astype("float32")).sum(1)
+            rows.append(pooled / np.maximum(np.linalg.norm(pooled, axis=1, keepdims=True), 1e-12))
+        matrix = np.concatenate(rows)
+        return matrix[0] if single else matrix
+
+
 def load_embedding_model():
+    if os.getenv("REPOMIND_MINILM_DIR"):
+        return MiniLM(Path(os.environ["REPOMIND_MINILM_DIR"]))
+    from sentence_transformers import SentenceTransformer
 
     print("\nLoading embedding model...")
 

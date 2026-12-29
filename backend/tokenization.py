@@ -1,3 +1,4 @@
+import os
 from transformers import AutoTokenizer
 from backend.ingestion import (
     clone_repository,
@@ -20,7 +21,7 @@ def cached_model(name):
     return name
 
 
-tokenizer = AutoTokenizer.from_pretrained(cached_model(MODEL_NAME))
+tokenizer = AutoTokenizer.from_pretrained(os.getenv("REPOMIND_MINILM_DIR") or cached_model(MODEL_NAME))
 
 
 def tokenize_text(text):

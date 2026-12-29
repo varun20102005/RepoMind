@@ -4,6 +4,7 @@ services:
     runtime: docker
     plan: free
     autoDeploy: false
+    healthCheckPath: /readyz
     envVars:
       - key: PORT
         value: "8001"

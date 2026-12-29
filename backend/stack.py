@@ -29,6 +29,8 @@ JS = {"js", "jsx", "ts", "tsx", "vue", "svelte"}
 def intent(question):
     q = " ".join(question.lower().split()).strip(" ?!.")
     q = re.sub(r"\b(front|back)[ -]end\b", r"\1end", q)
+    if re.match(r"^(?:which|what) (?:guide|documentation|docs|tutorial)\b", q):
+        return None
     if q in ("/stack", "stack"):
         return "stack"
     if re.search(r"\b(?:store|stores|stored|save|saved|persist|persists|persisted|storage)\b", q) and re.search(r"\b(?:data|records|information|permanently|storage)\b", q):

@@ -1,0 +1,682 @@
+[
+  {
+    "repo": "pallets/click",
+    "question": "Where is the Context class defined?",
+    "expected": [
+      "src/click/core.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "/def Group.get_command",
+    "expected": [
+      "src/click/core.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "/def Parameter.handle_parse_result",
+    "expected": [
+      "src/click/core.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "/def Choice.convert",
+    "expected": [
+      "src/click/types.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Where is the DateTime class defined?",
+    "expected": [
+      "src/click/types.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "/def CliRunner.isolation",
+    "expected": [
+      "src/click/testing.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "/def HelpFormatter.write_dl",
+    "expected": [
+      "src/click/formatting.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Where is the BadParameter class defined?",
+    "expected": [
+      "src/click/exceptions.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "/def pass_context",
+    "expected": [
+      "src/click/decorators.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "/def get_current_context",
+    "expected": [
+      "src/click/globals.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "/def ShellComplete.complete",
+    "expected": [
+      "src/click/shell_completion.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "/def get_app_dir",
+    "expected": [
+      "src/click/utils.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "/def echo_via_pager",
+    "expected": [
+      "src/click/termui.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "How does Context.ensure_object create a missing object?",
+    "expected": [
+      "src/click/core.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "What does Group.resolve_command do with an unknown subcommand?",
+    "expected": [
+      "src/click/core.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "How does the implementation of Context.call_on_close handle cleanup?",
+    "expected": [
+      "src/click/core.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "How does Command.main handle a keyboard interrupt?",
+    "expected": [
+      "src/click/core.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Where does Option decide whether a flag takes a value?",
+    "expected": [
+      "src/click/core.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "How does IntRange clamp values outside its bounds?",
+    "expected": [
+      "src/click/types.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "How does the Path type check whether a location is writable?",
+    "expected": [
+      "src/click/types.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "What does File.convert do when given a dash?",
+    "expected": [
+      "src/click/types.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "How does the UUID parameter type turn a string into an identifier?",
+    "expected": [
+      "src/click/types.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "What code strips ANSI styling from terminal text?",
+    "expected": [
+      "src/click/termui.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "How does confirm repeat the question after an invalid reply?",
+    "expected": [
+      "src/click/termui.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Which implementation lets a user edit text in an external editor?",
+    "expected": [
+      "src/click/termui.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "How does secho combine formatting with output?",
+    "expected": [
+      "src/click/termui.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "How does CliRunner capture standard error?",
+    "expected": [
+      "src/click/testing.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Which module implements Result.output?",
+    "expected": [
+      "src/click/testing.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "How are bash completion scripts generated in Python?",
+    "expected": [
+      "src/click/shell_completion.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "What does CompletionItem store besides a value?",
+    "expected": [
+      "src/click/shell_completion.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Which implementation wraps help text into paragraphs?",
+    "expected": [
+      "src/click/formatting.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "How does UsageError display a usage hint?",
+    "expected": [
+      "src/click/exceptions.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "How does the NoSuchOption exception suggest alternatives?",
+    "expected": [
+      "src/click/exceptions.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "How does make_pass_decorator find an object in the context?",
+    "expected": [
+      "src/click/decorators.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Which function implements the version_option decorator?",
+    "expected": [
+      "src/click/decorators.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "What implementation chooses the user configuration directory on Windows?",
+    "expected": [
+      "src/click/utils.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Where does echo decide whether to remove terminal color?",
+    "expected": [
+      "src/click/utils.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "How does Click maintain a thread local context stack?",
+    "expected": [
+      "src/click/globals.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Which source implements Windows console reading?",
+    "expected": [
+      "src/click/_winconsole.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Which Python module calculates the estimated time remaining for a ProgressBar?",
+    "expected": [
+      "src/click/_termui_impl.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Which guide explains counting repeated verbosity options?",
+    "expected": [
+      "docs/options.md"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Which documentation covers variadic positional arguments?",
+    "expected": [
+      "docs/arguments.md"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Where can I read about requesting user input with prompts?",
+    "expected": [
+      "docs/prompts.md"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Which guide describes enabling shell completion for zsh?",
+    "expected": [
+      "docs/shell-completion.md"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Which guide demonstrates testing commands with file system isolation?",
+    "expected": [
+      "docs/testing.md"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Where is the guide on packaging a command with entry points?",
+    "expected": [
+      "docs/entry-points.md"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Which guide lists built in parameter types and custom conversions?",
+    "expected": [
+      "docs/parameter-types.md"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Which documentation explains aborts and application exit codes?",
+    "expected": [
+      "docs/exceptions.md"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "What does the commands-and-groups.md guide cover?",
+    "expected": [
+      "docs/commands-and-groups.md"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Show me docs/handling-files.md",
+    "expected": [
+      "docs/handling-files.md"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "/def CloudQueueClient",
+    "expected": []
+  },
+  {
+    "repo": "pallets/click",
+    "question": "/file src/click/websocket.py",
+    "expected": []
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Show me billing_rules.py",
+    "expected": []
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Where is the RedisClusterAdapter class defined?",
+    "expected": []
+  },
+  {
+    "repo": "pallets/click",
+    "question": "/file docs/kubernetes.md",
+    "expected": []
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "/def Serializer.make_signer",
+    "expected": [
+      "src/itsdangerous/serializer.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "/def is_text_serializer",
+    "expected": [
+      "src/itsdangerous/serializer.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "/def TimestampSigner.get_timestamp",
+    "expected": [
+      "src/itsdangerous/timed.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "/def TimestampSigner.timestamp_to_datetime",
+    "expected": [
+      "src/itsdangerous/timed.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "/def int_to_bytes",
+    "expected": [
+      "src/itsdangerous/encoding.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "/def want_bytes",
+    "expected": [
+      "src/itsdangerous/encoding.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "Where is the BadPayload class defined?",
+    "expected": [
+      "src/itsdangerous/exc.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "Where is the URLSafeTimedSerializer class defined?",
+    "expected": [
+      "src/itsdangerous/url_safe.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "/def _CompactJSON.dumps",
+    "expected": [
+      "src/itsdangerous/_json.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "/def Signer.validate",
+    "expected": [
+      "src/itsdangerous/signer.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "How does Serializer.dump write to a file object?",
+    "expected": [
+      "src/itsdangerous/serializer.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "Where does Serializer load a payload using a custom serializer?",
+    "expected": [
+      "src/itsdangerous/serializer.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "What determines whether serialized output is text or bytes?",
+    "expected": [
+      "src/itsdangerous/serializer.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "Which implementation constructs a signer using a supplied salt?",
+    "expected": [
+      "src/itsdangerous/serializer.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "How does TimestampSigner convert a timestamp to a timezone aware date?",
+    "expected": [
+      "src/itsdangerous/timed.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "Where is the maximum age of a timed token checked?",
+    "expected": [
+      "src/itsdangerous/timed.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "How can TimedSerializer.loads also return a timestamp?",
+    "expected": [
+      "src/itsdangerous/timed.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "Where does the URL safe serializer compress a payload?",
+    "expected": [
+      "src/itsdangerous/url_safe.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "How is compressed data marked before URL safe serialization?",
+    "expected": [
+      "src/itsdangerous/url_safe.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "Which helper converts an integer to big endian bytes?",
+    "expected": [
+      "src/itsdangerous/encoding.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "Where is padding restored for base64 decoding?",
+    "expected": [
+      "src/itsdangerous/encoding.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "Which exception represents a signature that has expired?",
+    "expected": [
+      "src/itsdangerous/exc.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "Where is the original error saved when a payload fails to load?",
+    "expected": [
+      "src/itsdangerous/exc.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "How does the compact JSON implementation remove spaces?",
+    "expected": [
+      "src/itsdangerous/_json.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "What is the implementation of the Signer.sign method?",
+    "expected": [
+      "src/itsdangerous/signer.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "How does the Signer constructor store the separator?",
+    "expected": [
+      "src/itsdangerous/signer.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "What does the SigningAlgorithm interface provide?",
+    "expected": [
+      "src/itsdangerous/signer.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "/def OAuthSessionStore",
+    "expected": []
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "Show me migrations.sql",
+    "expected": []
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "/file src/itsdangerous/cache.py",
+    "expected": []
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "Who developed the messaging automation application?",
+    "expected": [
+      "privacy.html"
+    ]
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "What role do Meta Instagram APIs and n8n play?",
+    "expected": [
+      "privacy.html"
+    ]
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "Does the app share user information with third parties?",
+    "expected": [
+      "privacy.html"
+    ]
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "When was the privacy policy last updated?",
+    "expected": [
+      "privacy.html"
+    ]
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "What should guests bring to the party?",
+    "expected": [
+      "birthday-invite.html"
+    ]
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "Where is the map link for guests?",
+    "expected": [
+      "birthday-invite.html"
+    ]
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "What is said about Spirited Away?",
+    "expected": [
+      "movie-ranking.html"
+    ]
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "Which page mentions Ex Machina and Drive?",
+    "expected": [
+      "movie-ranking.html"
+    ]
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "Where can visitors find a phone number and email address?",
+    "expected": [
+      "contact.html"
+    ]
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "Show me the contents of about.html",
+    "expected": [
+      "about.html"
+    ]
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "Which page has Angela Yu's Portfolio as its heading?",
+    "expected": [
+      "solution.html"
+    ]
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "What is the main heading in index.html?",
+    "expected": [
+      "index.html"
+    ]
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "/file solution.html",
+    "expected": [
+      "solution.html"
+    ]
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "/file careers.html",
+    "expected": []
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "Show me checkout.html",
+    "expected": []
+  }
+]

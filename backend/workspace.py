@@ -17,7 +17,8 @@ def accounts():
         data = json.loads(Path(config).read_text(encoding="utf-8-sig"))
     elif "REPOMIND_ACCESS_TOKEN" in os.environ:
         data = {"owner": os.environ["REPOMIND_ACCESS_TOKEN"]}
-    elif os.getenv("RENDER_EXTERNAL_HOSTNAME") or os.getenv("REPOMIND_HOST"):
+    elif any(os.getenv(k) for k in ("RENDER_EXTERNAL_HOSTNAME", "REPOMIND_HOST",
+                                    "RAILWAY_ENVIRONMENT_ID", "RAILWAY_PUBLIC_DOMAIN")):
         raise ValueError("Hosted mode requires REPOMIND_ACCESS_TOKEN or REPOMIND_USERS_FILE")
     else:
         return {}
@@ -33,7 +34,8 @@ class WorkspaceAuth:
         self.app = app
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or not self.app_state(scope):
+        if (scope["type"] != "http" or not self.app_state(scope)
+                or (scope["method"] == "GET" and scope["path"] == "/readyz")):
             return await self.app(scope,receive,send)
         users = self.app_state(scope)
         user, key = "", ""

@@ -1,0 +1,138 @@
+[
+  {
+    "repo": "pallets/click",
+    "question": "How does Context.close release resources?",
+    "expected": [
+      "src/click/core.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Where does Group.add_command register a child?",
+    "expected": [
+      "src/click/core.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "How does Option.get_help_record format help?",
+    "expected": [
+      "src/click/core.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "How does CliRunner.invoke run a command?",
+    "expected": [
+      "src/click/testing.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Which guide explains custom shell completion?",
+    "expected": [
+      "docs/shell-completion.md"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Which documentation covers password prompts?",
+    "expected": [
+      "docs/prompts.md"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Where can I learn about atomic file writes?",
+    "expected": [
+      "docs/handling-files.md"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "How are terminal progress bars rendered?",
+    "expected": [
+      "src/click/_termui_impl.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "Which module defines the FileError exception?",
+    "expected": [
+      "src/click/exceptions.py"
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "question": "/def MissingCallbackFactory",
+    "expected": []
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "What does Serializer.iter_unsigners yield?",
+    "expected": [
+      "src/itsdangerous/serializer.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "How does Serializer.dump_payload handle text?",
+    "expected": [
+      "src/itsdangerous/serializer.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "What does TimestampSigner.unsign return?",
+    "expected": [
+      "src/itsdangerous/timed.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "Which module defines BadTimeSignature?",
+    "expected": [
+      "src/itsdangerous/exc.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "How does URLSafeSerializerMixin.load_payload handle compressed input?",
+    "expected": [
+      "src/itsdangerous/url_safe.py"
+    ]
+  },
+  {
+    "repo": "pallets/itsdangerous",
+    "question": "/file src/itsdangerous/jobs.py",
+    "expected": []
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "Which page shows a purple birthday cake with candles?",
+    "expected": [
+      "birthday-invite.html"
+    ]
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "Which page describes an artistic film?",
+    "expected": [
+      "movie-ranking.html"
+    ]
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "Which page explains how to request data removal?",
+    "expected": [
+      "privacy.html"
+    ]
+  },
+  {
+    "repo": "varun20102005/portfolio.html",
+    "question": "Where does the author say they are a web developer?",
+    "expected": [
+      "solution.html"
+    ]
+  }
+]

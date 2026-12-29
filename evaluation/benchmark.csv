@@ -1,0 +1,121 @@
+suite,id,repo,question,expected,before_rank,after_rank,before_route,after_route,after_files,offline_chat_status,source_count,invalid_ranges
+questions100,1,pallets/click,Where is the Context class defined?,src/click/core.py,1,1,ast,ast,src/click/core.py,ast,1,0
+questions100,2,pallets/click,/def Group.get_command,src/click/core.py,1,1,ast,ast,src/click/core.py,ast,1,0
+questions100,3,pallets/click,/def Parameter.handle_parse_result,src/click/core.py,1,1,ast,ast,src/click/core.py,ast,1,0
+questions100,4,pallets/click,/def Choice.convert,src/click/types.py,1,1,ast,ast,src/click/types.py,ast,1,0
+questions100,5,pallets/click,Where is the DateTime class defined?,src/click/types.py,1,1,ast,ast,src/click/types.py,ast,1,0
+questions100,6,pallets/click,/def CliRunner.isolation,src/click/testing.py,1,1,ast,ast,src/click/testing.py,ast,1,0
+questions100,7,pallets/click,/def HelpFormatter.write_dl,src/click/formatting.py,1,1,ast,ast,src/click/formatting.py,ast,1,0
+questions100,8,pallets/click,Where is the BadParameter class defined?,src/click/exceptions.py,1,1,ast,ast,src/click/exceptions.py,ast,1,0
+questions100,9,pallets/click,/def pass_context,src/click/decorators.py,1,1,ast,ast,src/click/decorators.py,ast,1,0
+questions100,10,pallets/click,/def get_current_context,src/click/globals.py,1,1,ast,ast,src/click/globals.py,ast,3,0
+questions100,11,pallets/click,/def ShellComplete.complete,src/click/shell_completion.py,1,1,ast,ast,src/click/shell_completion.py,ast,1,0
+questions100,12,pallets/click,/def get_app_dir,src/click/utils.py,1,1,ast,ast,src/click/utils.py,ast,1,0
+questions100,13,pallets/click,/def echo_via_pager,src/click/termui.py,1,1,ast,ast,src/click/termui.py,ast,1,0
+questions100,14,pallets/click,How does Context.ensure_object create a missing object?,src/click/core.py,1,1,hybrid,hybrid,src/click/core.py|docs/complex.md|src/click/decorators.py|docs/commands.md,retrieval_only,5,0
+questions100,15,pallets/click,What does Group.resolve_command do with an unknown subcommand?,src/click/core.py,5,1,hybrid,hybrid,src/click/core.py|src/click/shell_completion.py|tests/typing/typing_aliased_group.py|examples/aliases/aliases.py|tests/test_commands.py,retrieval_only,5,0
+questions100,16,pallets/click,How does the implementation of Context.call_on_close handle cleanup?,src/click/core.py,1,1,hybrid,hybrid,src/click/core.py|docs/advanced.md|tests/unit/test_core/test_Context.py,retrieval_only,5,0
+questions100,17,pallets/click,How does Command.main handle a keyboard interrupt?,src/click/core.py,miss,1,hybrid,hybrid,src/click/core.py|tests/test_abort_interrupt.py|tests/unit/test_termui/test_echo_via_pager.py,retrieval_only,5,0
+questions100,18,pallets/click,Where does Option decide whether a flag takes a value?,src/click/core.py,1,1,hybrid,hybrid,src/click/core.py|docs/options.md|tests/test_defaults.py,retrieval_only,5,0
+questions100,19,pallets/click,How does IntRange clamp values outside its bounds?,src/click/types.py,1,1,hybrid,hybrid,src/click/types.py|docs/parameter-types.md|src/click/__init__.py|tests/unit/test_types/test_IntRange.py,retrieval_only,5,0
+questions100,20,pallets/click,How does the Path type check whether a location is writable?,src/click/types.py,1,1,hybrid,hybrid,src/click/types.py|src/click/_compat.py,retrieval_only,5,0
+questions100,21,pallets/click,What does File.convert do when given a dash?,src/click/types.py,1,1,hybrid,hybrid,src/click/types.py|src/click/core.py|tests/unit/test_types/test_Path.py|tests/unit/test_termui/test_prompt.py,retrieval_only,5,0
+questions100,22,pallets/click,How does the UUID parameter type turn a string into an identifier?,src/click/types.py,1,1,hybrid,hybrid,src/click/types.py|tests/test_deprecations.py|src/click/core.py|docs/parameter-types.md,retrieval_only,5,0
+questions100,23,pallets/click,What code strips ANSI styling from terminal text?,src/click/termui.py,3,3,hybrid,hybrid,docs/utils.md|src/click/core.py|src/click/termui.py|tests/unit/test__compat/test_strip_ansi.py,retrieval_only,5,0
+questions100,24,pallets/click,How does confirm repeat the question after an invalid reply?,src/click/termui.py,1,1,hybrid,hybrid,src/click/termui.py|tests/integration/test_termui/test_confirm.py|tests/unit/test_types/test_Choice.py|docs/prompts.md,retrieval_only,4,0
+questions100,25,pallets/click,Which implementation lets a user edit text in an external editor?,src/click/termui.py,1,1,hybrid,hybrid,src/click/termui.py|src/click/utils.py|docs/utils.md|src/click/_termui_impl.py,retrieval_only,5,0
+questions100,26,pallets/click,How does secho combine formatting with output?,src/click/termui.py,3,3,hybrid,hybrid,src/click/_termui_impl.py|src/click/formatting.py|src/click/termui.py,retrieval_only,5,0
+questions100,27,pallets/click,How does CliRunner capture standard error?,src/click/testing.py,2,2,hybrid,hybrid,CHANGES.md|src/click/testing.py|docs/testing.md,retrieval_only,5,0
+questions100,28,pallets/click,Which module implements Result.output?,src/click/testing.py,3,1,hybrid,hybrid,src/click/testing.py|docs/testing.md|src/click/termui.py|tests/test_defaults.py,retrieval_only,5,0
+questions100,29,pallets/click,How are bash completion scripts generated in Python?,src/click/shell_completion.py,miss,2,hybrid,hybrid,docs/shell-completion.md|src/click/shell_completion.py,retrieval_only,5,0
+questions100,30,pallets/click,What does CompletionItem store besides a value?,src/click/shell_completion.py,2,2,hybrid,hybrid,tests/unit/test_shell_completion/test_CompletionItem.py|src/click/shell_completion.py|src/click/core.py|src/click/types.py,retrieval_only,5,0
+questions100,31,pallets/click,Which implementation wraps help text into paragraphs?,src/click/formatting.py,1,1,hybrid,hybrid,src/click/formatting.py|tests/unit/test_formatting/test_HelpFormatter.py,retrieval_only,5,0
+questions100,32,pallets/click,How does UsageError display a usage hint?,src/click/exceptions.py,1,1,hybrid,hybrid,src/click/exceptions.py|src/click/core.py,retrieval_only,5,0
+questions100,33,pallets/click,How does the NoSuchOption exception suggest alternatives?,src/click/exceptions.py,2,2,hybrid,hybrid,docs/api.md|src/click/exceptions.py|src/click/core.py|src/click/__init__.py,retrieval_only,5,0
+questions100,34,pallets/click,How does make_pass_decorator find an object in the context?,src/click/decorators.py,1,1,hybrid,hybrid,src/click/decorators.py|docs/complex.md|src/click/__init__.py|docs/commands.md,retrieval_only,5,0
+questions100,35,pallets/click,Which function implements the version_option decorator?,src/click/decorators.py,1,1,hybrid,hybrid,src/click/decorators.py|src/click/__init__.py|tests/test_basic.py|docs/api.md|docs/option-decorators.md,retrieval_only,5,0
+questions100,36,pallets/click,What implementation chooses the user configuration directory on Windows?,src/click/utils.py,2,2,hybrid,hybrid,docs/utils.md|src/click/utils.py|docs/standalone-apps-nuitka.md,retrieval_only,5,0
+questions100,37,pallets/click,Where does echo decide whether to remove terminal color?,src/click/utils.py,1,1,hybrid,hybrid,src/click/utils.py|src/click/termui.py|docs/utils.md|tests/test_termui.py|examples/termui/termui.py,retrieval_only,5,0
+questions100,38,pallets/click,How does Click maintain a thread local context stack?,src/click/globals.py,1,1,hybrid,hybrid,src/click/globals.py|docs/commands-and-groups.md|src/click/core.py,retrieval_only,5,0
+questions100,39,pallets/click,Which source implements Windows console reading?,src/click/_winconsole.py,3,3,hybrid,hybrid,docs/wincmd.md|src/click/_compat.py|src/click/_winconsole.py,retrieval_only,5,0
+questions100,40,pallets/click,Which Python module calculates the estimated time remaining for a ProgressBar?,src/click/_termui_impl.py,2,3,hybrid,hybrid,src/click/termui.py|src/click/utils.py|src/click/_termui_impl.py|examples/termui/termui.py,retrieval_only,5,0
+questions100,41,pallets/click,Which guide explains counting repeated verbosity options?,docs/options.md,1,1,hybrid,hybrid,docs/options.md|src/click/core.py|CHANGES.md|tests/test_shell_completion.py|src/click/formatting.py,retrieval_only,5,0
+questions100,42,pallets/click,Which documentation covers variadic positional arguments?,docs/arguments.md,1,1,hybrid,hybrid,docs/arguments.md|src/click/core.py|src/click/decorators.py,retrieval_only,5,0
+questions100,43,pallets/click,Where can I read about requesting user input with prompts?,docs/prompts.md,1,1,hybrid,hybrid,docs/prompts.md|tests/integration/test_termui/test_prompt.py|src/click/termui.py,retrieval_only,5,0
+questions100,44,pallets/click,Which guide describes enabling shell completion for zsh?,docs/shell-completion.md,2,2,hybrid,hybrid,CHANGES.md|docs/shell-completion.md|src/click/shell_completion.py|tests/unit/test_shell_completion/test_add_completion_class.py,retrieval_only,5,0
+questions100,45,pallets/click,Which guide demonstrates testing commands with file system isolation?,docs/testing.md,5,5,hybrid,hybrid,tests/test_testing.py|tests/1_tests_organization.md|tests/test_stream_lifecycle.py|CHANGES.md|docs/testing.md,retrieval_only,5,0
+questions100,46,pallets/click,Where is the guide on packaging a command with entry points?,docs/entry-points.md,1,1,focused,focused,docs/entry-points.md,retrieval_only,1,0
+questions100,47,pallets/click,Which guide lists built in parameter types and custom conversions?,docs/parameter-types.md,miss,1,stack,focused,docs/parameter-types.md,retrieval_only,1,0
+questions100,48,pallets/click,Which documentation explains aborts and application exit codes?,docs/exceptions.md,3,3,hybrid,hybrid,docs/command-line-reference.md|src/click/exceptions.py|docs/exceptions.md,retrieval_only,5,0
+questions100,49,pallets/click,What does the commands-and-groups.md guide cover?,docs/commands-and-groups.md,1,1,focused,focused,docs/commands-and-groups.md,retrieval_only,1,0
+questions100,50,pallets/click,Show me docs/handling-files.md,docs/handling-files.md,1,1,file,file,docs/handling-files.md,file,1,0
+questions100,51,pallets/click,/def CloudQueueClient,,abstained,abstained,ast,ast,,no_results,0,0
+questions100,52,pallets/click,/file src/click/websocket.py,,abstained,abstained,file,file,,file_missing,0,0
+questions100,53,pallets/click,Show me billing_rules.py,,abstained,abstained,file,file,,file_missing,0,0
+questions100,54,pallets/click,Where is the RedisClusterAdapter class defined?,,abstained,abstained,ast,ast,,no_results,0,0
+questions100,55,pallets/click,/file docs/kubernetes.md,,abstained,abstained,file,file,,file_missing,0,0
+questions100,56,pallets/itsdangerous,/def Serializer.make_signer,src/itsdangerous/serializer.py,1,1,ast,ast,src/itsdangerous/serializer.py,ast,1,0
+questions100,57,pallets/itsdangerous,/def is_text_serializer,src/itsdangerous/serializer.py,1,1,ast,ast,src/itsdangerous/serializer.py,ast,1,0
+questions100,58,pallets/itsdangerous,/def TimestampSigner.get_timestamp,src/itsdangerous/timed.py,1,1,ast,ast,src/itsdangerous/timed.py,ast,1,0
+questions100,59,pallets/itsdangerous,/def TimestampSigner.timestamp_to_datetime,src/itsdangerous/timed.py,1,1,ast,ast,src/itsdangerous/timed.py,ast,1,0
+questions100,60,pallets/itsdangerous,/def int_to_bytes,src/itsdangerous/encoding.py,1,1,ast,ast,src/itsdangerous/encoding.py,ast,1,0
+questions100,61,pallets/itsdangerous,/def want_bytes,src/itsdangerous/encoding.py,1,1,ast,ast,src/itsdangerous/encoding.py,ast,1,0
+questions100,62,pallets/itsdangerous,Where is the BadPayload class defined?,src/itsdangerous/exc.py,1,1,ast,ast,src/itsdangerous/exc.py,ast,1,0
+questions100,63,pallets/itsdangerous,Where is the URLSafeTimedSerializer class defined?,src/itsdangerous/url_safe.py,1,1,ast,ast,src/itsdangerous/url_safe.py,ast,1,0
+questions100,64,pallets/itsdangerous,/def _CompactJSON.dumps,src/itsdangerous/_json.py,1,1,ast,ast,src/itsdangerous/_json.py,ast,1,0
+questions100,65,pallets/itsdangerous,/def Signer.validate,src/itsdangerous/signer.py,1,1,ast,ast,src/itsdangerous/signer.py,ast,1,0
+questions100,66,pallets/itsdangerous,How does Serializer.dump write to a file object?,src/itsdangerous/serializer.py,1,1,hybrid,hybrid,src/itsdangerous/serializer.py|tests/test_itsdangerous/test_serializer.py,retrieval_only,5,0
+questions100,67,pallets/itsdangerous,Where does Serializer load a payload using a custom serializer?,src/itsdangerous/serializer.py,1,1,hybrid,hybrid,src/itsdangerous/serializer.py|tests/test_itsdangerous/test_serializer.py|src/itsdangerous/exc.py,retrieval_only,5,0
+questions100,68,pallets/itsdangerous,What determines whether serialized output is text or bytes?,src/itsdangerous/serializer.py,1,1,hybrid,hybrid,src/itsdangerous/serializer.py|tests/test_itsdangerous/test_encoding.py,retrieval_only,5,0
+questions100,69,pallets/itsdangerous,Which implementation constructs a signer using a supplied salt?,src/itsdangerous/serializer.py,1,1,hybrid,hybrid,src/itsdangerous/serializer.py|src/itsdangerous/timed.py,retrieval_only,5,0
+questions100,70,pallets/itsdangerous,How does TimestampSigner convert a timestamp to a timezone aware date?,src/itsdangerous/timed.py,1,1,hybrid,hybrid,src/itsdangerous/timed.py|tests/test_itsdangerous/test_timed.py,retrieval_only,5,0
+questions100,71,pallets/itsdangerous,Where is the maximum age of a timed token checked?,src/itsdangerous/timed.py,1,1,hybrid,hybrid,src/itsdangerous/timed.py|tests/test_itsdangerous/test_timed.py,retrieval_only,5,0
+questions100,72,pallets/itsdangerous,How can TimedSerializer.loads also return a timestamp?,src/itsdangerous/timed.py,3,1,hybrid,hybrid,src/itsdangerous/timed.py|src/itsdangerous/__init__.py|src/itsdangerous/url_safe.py|tests/test_itsdangerous/test_timed.py,retrieval_only,5,0
+questions100,73,pallets/itsdangerous,Where does the URL safe serializer compress a payload?,src/itsdangerous/url_safe.py,1,1,hybrid,hybrid,src/itsdangerous/url_safe.py|src/itsdangerous/serializer.py,retrieval_only,5,0
+questions100,74,pallets/itsdangerous,How is compressed data marked before URL safe serialization?,src/itsdangerous/url_safe.py,1,1,hybrid,hybrid,src/itsdangerous/url_safe.py|README.md|src/itsdangerous/serializer.py,retrieval_only,5,0
+questions100,75,pallets/itsdangerous,Which helper converts an integer to big endian bytes?,src/itsdangerous/encoding.py,1,1,hybrid,hybrid,src/itsdangerous/encoding.py|src/itsdangerous/signer.py|tests/test_itsdangerous/test_encoding.py,retrieval_only,5,0
+questions100,76,pallets/itsdangerous,Where is padding restored for base64 decoding?,src/itsdangerous/encoding.py,3,3,hybrid,hybrid,src/itsdangerous/url_safe.py|tests/test_itsdangerous/test_encoding.py|src/itsdangerous/encoding.py,retrieval_only,5,0
+questions100,77,pallets/itsdangerous,Which exception represents a signature that has expired?,src/itsdangerous/exc.py,2,2,hybrid,hybrid,src/itsdangerous/timed.py|src/itsdangerous/exc.py,retrieval_only,5,0
+questions100,78,pallets/itsdangerous,Where is the original error saved when a payload fails to load?,src/itsdangerous/exc.py,1,1,hybrid,hybrid,src/itsdangerous/exc.py|tests/test_itsdangerous/test_serializer.py|src/itsdangerous/url_safe.py|src/itsdangerous/timed.py,retrieval_only,5,0
+questions100,79,pallets/itsdangerous,How does the compact JSON implementation remove spaces?,src/itsdangerous/_json.py,1,1,hybrid,hybrid,src/itsdangerous/_json.py,retrieval_only,1,0
+questions100,80,pallets/itsdangerous,What is the implementation of the Signer.sign method?,src/itsdangerous/signer.py,miss,1,hybrid,hybrid,src/itsdangerous/signer.py|src/itsdangerous/serializer.py|tests/test_itsdangerous/test_signer.py|src/itsdangerous/timed.py,retrieval_only,5,0
+questions100,81,pallets/itsdangerous,How does the Signer constructor store the separator?,src/itsdangerous/signer.py,miss,1,hybrid,hybrid,src/itsdangerous/signer.py|tests/test_itsdangerous/test_signer.py|src/itsdangerous/serializer.py,retrieval_only,5,0
+questions100,82,pallets/itsdangerous,What does the SigningAlgorithm interface provide?,src/itsdangerous/signer.py,2,2,hybrid,hybrid,tests/test_itsdangerous/test_signer.py|src/itsdangerous/signer.py|src/itsdangerous/serializer.py,retrieval_only,5,0
+questions100,83,pallets/itsdangerous,/def OAuthSessionStore,,abstained,abstained,ast,ast,,no_results,0,0
+questions100,84,pallets/itsdangerous,Show me migrations.sql,,abstained,abstained,file,file,,file_missing,0,0
+questions100,85,pallets/itsdangerous,/file src/itsdangerous/cache.py,,abstained,abstained,file,file,,file_missing,0,0
+questions100,86,varun20102005/portfolio.html,Who developed the messaging automation application?,privacy.html,miss,1,hybrid,hybrid,privacy.html,retrieval_only,1,0
+questions100,87,varun20102005/portfolio.html,What role do Meta Instagram APIs and n8n play?,privacy.html,1,1,hybrid,hybrid,privacy.html,retrieval_only,1,0
+questions100,88,varun20102005/portfolio.html,Does the app share user information with third parties?,privacy.html,1,1,hybrid,hybrid,privacy.html,retrieval_only,1,0
+questions100,89,varun20102005/portfolio.html,When was the privacy policy last updated?,privacy.html,1,1,hybrid,hybrid,privacy.html,retrieval_only,1,0
+questions100,90,varun20102005/portfolio.html,What should guests bring to the party?,birthday-invite.html,1,1,hybrid,hybrid,birthday-invite.html,retrieval_only,1,0
+questions100,91,varun20102005/portfolio.html,Where is the map link for guests?,birthday-invite.html,1,1,hybrid,hybrid,birthday-invite.html|solution.html,retrieval_only,2,0
+questions100,92,varun20102005/portfolio.html,What is said about Spirited Away?,movie-ranking.html,1,1,hybrid,hybrid,movie-ranking.html,retrieval_only,1,0
+questions100,93,varun20102005/portfolio.html,Which page mentions Ex Machina and Drive?,movie-ranking.html,miss,1,hybrid,hybrid,movie-ranking.html,retrieval_only,1,0
+questions100,94,varun20102005/portfolio.html,Where can visitors find a phone number and email address?,contact.html,1,1,hybrid,hybrid,contact.html|privacy.html,retrieval_only,2,0
+questions100,95,varun20102005/portfolio.html,Show me the contents of about.html,about.html,1,1,file,file,about.html,file,1,0
+questions100,96,varun20102005/portfolio.html,Which page has Angela Yu's Portfolio as its heading?,solution.html,1,1,hybrid,hybrid,solution.html|README.md,retrieval_only,2,0
+questions100,97,varun20102005/portfolio.html,What is the main heading in index.html?,index.html,1,1,focused,focused,index.html,retrieval_only,1,0
+questions100,98,varun20102005/portfolio.html,/file solution.html,solution.html,1,1,file,file,solution.html,file,1,0
+questions100,99,varun20102005/portfolio.html,/file careers.html,,abstained,abstained,file,file,,file_missing,0,0
+questions100,100,varun20102005/portfolio.html,Show me checkout.html,,abstained,abstained,file,file,,file_missing,0,0
+fresh20,1,pallets/click,How does Context.close release resources?,src/click/core.py,1,1,hybrid,hybrid,src/click/core.py|docs/advanced.md,,,
+fresh20,2,pallets/click,Where does Group.add_command register a child?,src/click/core.py,1,1,hybrid,hybrid,src/click/core.py,,,
+fresh20,3,pallets/click,How does Option.get_help_record format help?,src/click/core.py,1,1,hybrid,hybrid,src/click/core.py|tests/test_options.py|CHANGES.md,,,
+fresh20,4,pallets/click,How does CliRunner.invoke run a command?,src/click/testing.py,2,1,hybrid,hybrid,src/click/testing.py|docs/testing.md|tests/test_testing.py|tests/test_stream_lifecycle.py,,,
+fresh20,5,pallets/click,Which guide explains custom shell completion?,docs/shell-completion.md,2,2,hybrid,hybrid,docs/faqs.md|docs/shell-completion.md|tests/unit/test_shell_completion/test_add_completion_class.py|CHANGES.md|src/click/shell_completion.py,,,
+fresh20,6,pallets/click,Which documentation covers password prompts?,docs/prompts.md,4,4,hybrid,hybrid,src/click/decorators.py|docs/option-decorators.md|tests/test_termui.py|docs/prompts.md,,,
+fresh20,7,pallets/click,Where can I learn about atomic file writes?,docs/handling-files.md,1,1,hybrid,hybrid,docs/handling-files.md|src/click/_compat.py|src/click/utils.py,,,
+fresh20,8,pallets/click,How are terminal progress bars rendered?,src/click/_termui_impl.py,2,2,hybrid,hybrid,src/click/termui.py|src/click/_termui_impl.py|docs/contrib.md|CHANGES.md,,,
+fresh20,9,pallets/click,Which module defines the FileError exception?,src/click/exceptions.py,3,3,hybrid,hybrid,tests/unit/test_exceptions/test_FileError.py|src/click/utils.py|src/click/exceptions.py|docs/api.md|docs/exceptions.md,,,
+fresh20,10,pallets/click,/def MissingCallbackFactory,,abstained,abstained,ast,ast,,,,
+fresh20,11,pallets/itsdangerous,What does Serializer.iter_unsigners yield?,src/itsdangerous/serializer.py,3,3,hybrid,hybrid,src/itsdangerous/timed.py|tests/test_itsdangerous/test_serializer.py|src/itsdangerous/serializer.py,,,
+fresh20,12,pallets/itsdangerous,How does Serializer.dump_payload handle text?,src/itsdangerous/serializer.py,1,1,hybrid,hybrid,src/itsdangerous/serializer.py|src/itsdangerous/url_safe.py,,,
+fresh20,13,pallets/itsdangerous,What does TimestampSigner.unsign return?,src/itsdangerous/timed.py,1,1,hybrid,hybrid,src/itsdangerous/timed.py|src/itsdangerous/__init__.py,,,
+fresh20,14,pallets/itsdangerous,Which module defines BadTimeSignature?,src/itsdangerous/exc.py,2,2,hybrid,hybrid,src/itsdangerous/timed.py|src/itsdangerous/exc.py|tests/test_itsdangerous/test_timed.py,,,
+fresh20,15,pallets/itsdangerous,How does URLSafeSerializerMixin.load_payload handle compressed input?,src/itsdangerous/url_safe.py,1,1,hybrid,hybrid,src/itsdangerous/url_safe.py|tests/test_itsdangerous/test_url_safe.py|src/itsdangerous/serializer.py,,,
+fresh20,16,pallets/itsdangerous,/file src/itsdangerous/jobs.py,,abstained,abstained,file,file,,,,
+fresh20,17,varun20102005/portfolio.html,Which page shows a purple birthday cake with candles?,birthday-invite.html,1,1,hybrid,hybrid,birthday-invite.html,,,
+fresh20,18,varun20102005/portfolio.html,Which page describes an artistic film?,movie-ranking.html,miss,1,hybrid,hybrid,movie-ranking.html,,,
+fresh20,19,varun20102005/portfolio.html,Which page explains how to request data removal?,privacy.html,1,1,hybrid,hybrid,privacy.html,,,
+fresh20,20,varun20102005/portfolio.html,Where does the author say they are a web developer?,solution.html,miss,miss,hybrid,hybrid,,,,

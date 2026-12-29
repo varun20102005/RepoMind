@@ -6,6 +6,39 @@ RepoMind is a local multi-repository web and command-line assistant that combine
 
 The current end-to-end demo uses [pallets/click](https://github.com/pallets/click), the Python library for building command-line interfaces.
 
+## Retrieval evaluation and hosted startup
+
+The [per-question results](evaluation/benchmark.csv) compare commit 16f8bbb against the changes on the same [three snapshots](evaluation/revisions.json). Both runs used all-MiniLM-L6-v2 on CPU via ONNX, with default multi-query retrieval. A positive case passes when the expected file is among the first five distinct results. A negative case passes when no file is returned.
+
+| Set | Before | After | Expected file first, before → after | Correct abstentions |
+| --- | --- | --- | --- | --- |
+| 100 development questions | 93/100 | 100/100 | 66 → 75 of 90 | 10/10 |
+| 20 separate validation questions | 18/20 | 19/20 | 9 → 11 of 18 | 2/2 |
+
+The development set informed the fixes. The validation set uses the same repositories and missed the web developer question about solution.html. Neither set measures generated answer quality. The changes use qualified Python declarations, match guide names to implementation files, route documentation questions before stack detection and require multiple matching terms for the empty-result text fallback.
+
+The offline chat audit sent all 100 questions through the streaming API with Gemini enabled and its key disabled. There were 64 local fallbacks, 26 direct lookups and 10 correct abstentions. All 290 source ranges were within the indexed files. Twelve controlled citation and claim checks passed, including changes to dates, negation and attribution. Live answer quality and hallucination rate remain unmeasured.
+
+### Reproduce the checks
+
+Run these commands from the project root with the Python environment activated. For the optional ONNX runtime, install onnxruntime and set REPOMIND_MINILM_DIR to a trusted local all-MiniLM-L6-v2 directory containing config.json, vocab.txt, tokenizer.json, tokenizer_config.json and the full ONNX export saved as model.onnx. Leaving this unset uses SentenceTransformers. The benchmark uses data/benchmark, separate from the app index.
+
+~~~powershell
+python -m evaluation.pinned
+python -m evaluation.claim_controls
+python -m evaluation.chat_audit --out data/offline.json
+~~~
+
+For a paid live run, configure GEMINI_API_KEY and GEMINI_MODEL privately in the local environment or ignored .env file. Use an isolated evaluation process without hosted authentication or rate limits. Run the following command to send the eligible questions and their retrieved public source passages to Gemini. The app keeps direct lookups local. Review the status, claim matches and review flags for each response. Lexical overlap alone cannot establish factual correctness.
+
+~~~powershell
+python -m evaluation.chat_audit --live --out data/live.json
+~~~
+
+### Deploy a protected demo
+
+The Docker entrypoint binds to PORT with a default of 8001. On Railway, use railway.toml, create a public domain and set a private random REPOMIND_ACCESS_TOKEN of at least 16 ASCII characters. Set REPOMIND_HOST for a custom domain. Render uses render.yaml. Mount writable persistent storage at /srv/data for indexes and history. Use a single replica and worker. The public GET /readyz probe returns only readiness. Verify that /api/health returns 401 before login and 200 after login as owner. Check the UI and run an indexed query before considering a release verified.
+
 ## Run the unified app
 
 Use Python 3.11, Git and Node 22.12+ on Windows. From a fresh checkout run the first two commands once. On an existing installation stop the previous RepoMind server with Ctrl+C and run the last command. Do not run two workers against one local index.

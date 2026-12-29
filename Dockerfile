@@ -16,5 +16,5 @@ COPY evaluation/*.json /srv/evaluation/
 COPY --from=ui /ui/dist /srv/frontend/dist
 USER app
 EXPOSE 8001
-HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 CMD ["python", "-c", "import http.client; c=http.client.HTTPConnection('127.0.0.1',8001,timeout=4); c.request('GET','/api/health'); assert c.getresponse().status in (200,401)"]
-CMD ["python","-m","uvicorn","backend.studio:serve_ui","--factory","--host","0.0.0.0","--port","8001","--workers","1"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 CMD ["python", "-c", "import http.client; from backend.serve import port; c=http.client.HTTPConnection('127.0.0.1',port(),timeout=4); c.request('GET','/readyz'); assert c.getresponse().status==200"]
+CMD ["python","-m","backend.serve"]
