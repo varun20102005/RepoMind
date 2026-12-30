@@ -26,7 +26,7 @@ def inspect_events(case, events, docs):
     metrics = score(case["expected"], [item["file"] for item in refs], 5)
     report = done.get("grounding") or {}
     answer = "".join(event["text"] for event in events if event["type"] == "text")
-    ids = {int(value) for value in grounding.CITE.findall(answer)}
+    ids = set(grounding.citation_ids(answer))
     cited = {ref["file"] for ref in refs if ref["id"] in ids and ref["id"] not in bad}
     expected_cited = done["status"] == "success" and bool(cited.intersection(case["expected"]))
     return dict(status=done["status"], route=sources["route"], attempted=sources["generating"],
@@ -36,12 +36,18 @@ def inspect_events(case, events, docs):
                 claims=len(report.get("claims", [])), review=report.get("needs_review"))
 
 
-def run(offline, fresh=False):
+def run(offline, fresh=False, cross=False):
     entries = r.registry()["repos"]
-    revisions = r.read(ROOT / "revisions.json")
-    cases = r.read(ROOT / ("fresh20.json" if fresh else "questions100.json"))
-    if len(cases) != (20 if fresh else 100) or any(entries.get(n, {}).get("commit") != s for n, s in revisions.items()):
-        raise SystemExit("Index the three pinned snapshots first")
+    if cross:
+        suite = "cross115"
+        spec = r.read(ROOT / "cross115.json")
+        revisions, cases, count = spec["revisions"], spec["cases"], 115
+    else:
+        suite = "fresh20" if fresh else "questions100"
+        revisions = r.read(ROOT / "revisions.json")
+        cases, count = r.read(ROOT / (suite + ".json")), 20 if fresh else 100
+    if len(cases) != count or any(entries.get(n, {}).get("commit") != s for n, s in revisions.items()):
+        raise SystemExit("Index the pinned snapshots for this suite first")
     # Redirect all SQLite writes to temporary storage. Absolute snapshot paths
     # still point to the original immutable indexes.
     original = r.BASE
@@ -63,10 +69,15 @@ def run(offline, fresh=False):
                 for i, case in enumerate(cases, 1):
                     name = case["repo"]
                     response = client.post("/api/chat", json=dict(repo=name, question=case["question"],
-                                           revision=revisions[name], gemini=True))
+                                           revision=revisions[name], gemini=not (cross and offline)))
                     response.raise_for_status()
                     events = [json.loads(line) for line in response.iter_lines() if line]
-                    rows.append(dict(id=i, **inspect_events(case, events, docs[name])))
+                    row = dict(id=i, **inspect_events(case, events, docs[name]))
+                    if cross:
+                        row.update(group=case["group"], sources=events[1]["items"])
+                        if row["attempted"]:
+                            row["answer"] = "".join(e["text"] for e in events if e["type"] == "text")
+                    rows.append(row)
         finally:
             r.BASE = original
             if offline:
@@ -74,7 +85,7 @@ def run(offline, fresh=False):
                     os.environ.pop("GEMINI_API_KEY", None)
                 else:
                     os.environ["GEMINI_API_KEY"] = original_key
-    return dict(offline=offline, suite="fresh20" if fresh else "questions100",
+    return dict(offline=offline, suite=suite,
                 cited_expected=sum(row["cited_expected"] is True for row in rows),
                 statuses=dict(Counter(row["status"] for row in rows)),
                 passed=sum(row["passed"] for row in rows), refs=sum(row["refs"] for row in rows),
@@ -86,10 +97,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--live", action="store_true", help="Allow paid Gemini API calls")
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--fresh", action="store_true", help="Use the 20 validation questions")
+    suites = parser.add_mutually_exclusive_group()
+    suites.add_argument("--cross", action="store_true", help="Use 115 questions on five public libraries, Local by default")
+    suites.add_argument("--fresh", action="store_true", help="Use the 20 validation questions")
     args = parser.parse_args()
     r.BASE = INDEX
-    result = run(not args.live, fresh=args.fresh)
+    result = run(not args.live, fresh=args.fresh, cross=args.cross)
     args.out.write_text(json.dumps(result, indent=2), encoding="utf8")
     print({k:v for k,v in result.items() if k != "cases"})
     if args.live and ("success" not in result["statuses"] or any(

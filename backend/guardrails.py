@@ -19,7 +19,7 @@ _PEM = re.compile(r"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----", re.I)
 _PRIVATE = re.compile(_PEM.pattern + r".*?(?:-----END (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|\Z)", re.I | re.S)
 _TOKEN = re.compile(
     r"(?:gh[pousr]_|github_pat_|sk-(?:proj-)?)[A-Za-z0-9_-]{16,}"
-    r"|AIza[A-Za-z0-9_-]{30,}|(?:AKIA|ASIA)[A-Z0-9]{16}"
+    r"|AQ\.[A-Za-z0-9_-]{40,}|AIza[A-Za-z0-9_-]{30,}|(?:AKIA|ASIA)[A-Z0-9]{16}"
     r"|(?i:\bbearer[ \t]+[a-z0-9._~+/=-]{8,})"
     r"|[a-zA-Z][a-zA-Z0-9+.-]{0,24}://[^/\s:@]+:[^/\s@]+@"
 )

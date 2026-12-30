@@ -237,7 +237,15 @@ def retrieve(name,entry,question):
     linked = graph.lookup(path,question,name,entry.get("commit"))
     if linked:
         return linked
-    if focus.references(question):
+    references = focus.references(question)
+    if references:
+        # A method can share an extension with a file (e.g. Parser.json).
+        # Explicit file requests above win. Require a real qualified definition.
+        if (len(references) == 1 and evidence.symbol(question) == references[0]
+                and not file_hits(path, references[0])
+                and evidence.source(focus.docs(path), references[0])):
+            hits = hybrid_search(name, path, question)
+            return "hybrid", evidence.supplement(question, focus.docs(path), hits)
         return focus.resolve(path, question)
     topic = stack.intent(question)
     if topic:
@@ -258,7 +266,7 @@ def generate(question, hits):
         for chunk in stream:
             pending.append(chunk)
             text = "".join(pending)
-            if grounding.CITE.search(text) or "\n" in text.strip() or len(text) >= 1200:
+            if grounding.citation_ids(text) or "\n" in text.strip() or len(text) >= 1200:
                 yield from pending
                 yield from stream
                 return
@@ -311,7 +319,7 @@ def _generate(question, hits, system):
 
 def events(name,entry,question,gemini,prior=None):
     def validate_citations(text, passages):
-        ids = grounding.CITE.findall(text)
+        ids = grounding.citation_ids(text)
         return bool(ids) and all(1 <= int(i) <= len(passages) for i in ids)
     revision = entry["commit"]
     query = focus.followup(question, prior)
@@ -403,7 +411,7 @@ def events(name,entry,question,gemini,prior=None):
             status = ("insufficient_evidence" if answer.strip()==NO_ANSWER else
                       "success" if validate_citations(answer,hits) else "invalid_citations")
             if status in ("success", "invalid_citations"):
-                report = grounding.evaluate(answer, hits)
+                report = grounding.evaluate(answer, hits, query)
         if not generating:
             answer = guardrails.redact(answer)
             yield {"type":"text","text":answer}

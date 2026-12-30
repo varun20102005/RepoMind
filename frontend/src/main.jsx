@@ -54,9 +54,10 @@ const checks = {
 function EvidenceCheck({ report }) {
   if (!report) return null;
   return (
-    <details className="evidenceCheck" open={report.needs_review}>
+    <details className="evidenceCheck" open={report.needs_review && report.review_level !== "unverified"}>
       <summary>{evidenceLabel(report)}</summary>
       <p>{semanticLabel(report)}</p>
+      {report.topic_mismatch && <strong>Check whether this passage answers your question. It shares no key terms with it.</strong>}
       {report.truncated && <strong>Only part of this answer was checked.</strong>}
       <ol>
         {report.claims.map((row, index) => (

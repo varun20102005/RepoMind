@@ -27,6 +27,8 @@ def inferred_file(question, path):
         return None
     matches = []
     for file in docs(path):
+        if re.search(r"(^|/)(__tests__|tests?|fixtures)/", file) and not words & {"test", "tests", "fixture"}:
+            continue
         parts = set(re.findall("[a-z0-9]{3,}", PurePosixPath(file).stem.lower()))
         parts -= {"test", "tests", "example", "sample"}
         if len(parts) >= 2 and parts <= words:

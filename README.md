@@ -35,6 +35,28 @@ On the separate 20-question validation set, 15 of 16 generated answers cited the
 
 Gemini mode now looks for complete definitions, class documentation and matching guide headings in the retrieved files. Larger excerpts can increase input tokens. A short answer without references may trigger one additional generation before any output is displayed. The API keeps the insufficient-evidence response and never assigns a missing source ID on the model's behalf.
 
+### Five-library benchmark
+
+The pinned [115-question suite](evaluation/cross115.json) covers p-limit, Express CORS, dotenv, cachetools and Requests. It includes 70 development explanations, 30 lookup controls and 15 new explanations written before this tuning pass. JavaScript and TypeScript declaration searches use text patterns. Only Python has AST lookup. Markdown expansion retains distinct relevant excerpts.
+
+| Explanation metric | Original 70 before | Original 70 after | Fresh 15 |
+| --- | ---: | ---: | ---: |
+| Local returned the designated file | 57 | 67 | 15 |
+| Gemini cited the designated file | 49 | 62 | 14 |
+| Gemini answered the key fact correctly | 55 | 68 | 15 |
+
+Both modes passed the 30 controls locally. The run used Gemini 3.5 Flash Lite with shared retrieval candidates. Six prompts were rerun after their Markdown context changed. The answer column is a manual source review with equivalent descriptions accepted. One dotenv answer omitted carriage returns and another described CLI failure instead of partial library results. The fresh set uses the same five repositories, so these results do not establish accuracy on other projects.
+
+Review warnings distinguish concrete discrepancies from unverified wording. A lexical match alone cannot establish that the answer is true or relevant. Of 85 final responses, 82 had unverified wording, two were marked for priority review and one matched. The priority checks caught the off-topic response but missed the partial one.
+
+Run from the project root in a separate evaluation workspace. The final command sends public excerpts to Gemini and may incur API charges. It requires GEMINI_API_KEY and GEMINI_MODEL. Inspect the saved answers against the expected facts to grade correctness. The automated pass count measures file retrieval.
+
+```sh
+python -m evaluation.pinned --cross
+python -m evaluation.chat_audit --cross --out local115.json
+python -m evaluation.chat_audit --cross --live --out gemini115.json
+```
+
 ### Reproduce the checks
 
 Run these commands from the project root with the Python environment activated. For the optional ONNX runtime, install onnxruntime and set REPOMIND_MINILM_DIR to a trusted local all-MiniLM-L6-v2 directory containing config.json, vocab.txt, tokenizer.json, tokenizer_config.json and the full ONNX export saved as model.onnx. Leaving this unset uses SentenceTransformers. The benchmark uses data/benchmark, separate from the app index.

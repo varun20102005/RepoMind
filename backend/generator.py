@@ -16,6 +16,10 @@ numeric evidence ID in square brackets before the period, even when giving just 
 Example format for a single fact: The function returns the supplied value [2].
 Use only actual IDs from the evidence. Prefer the implementation over tests for behavior and guides for
 documentation questions. Use the file field for location questions. Never invent paths, lines or execution.
+Trace the exact call and branch in the question. Explicit arguments override defaults.
+Check conversions, edge cases and exceptions before answering. Include all requested parts.
+For a simple lookup, give just the exact identifier, expression, value or short phrase from the source.
+For behavior, explain the result briefly using the source terminology. Avoid fenced code.
 Check that your response contains a supporting citation before sending it.
 If evidence is insufficient, reply exactly: {NO_ANSWER}"""
 

@@ -77,6 +77,8 @@ export function evidenceLabel(report) {
   if (!report) return "";
   const count = report.claims.length;
   if (!count) return "No statements could be checked";
+  if (report.review_level === "unverified") return "Wording differs · Check cited sources";
+  if (report.review_level === "priority") return "Review suggested · Check evidence details";
   const prefix = report.needs_review ? "Review suggested" : "Wording matches";
   return prefix + " · " + report.matched + " of " + count + " statements matched";
 }

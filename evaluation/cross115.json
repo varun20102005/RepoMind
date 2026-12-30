@@ -1,0 +1,1026 @@
+{
+  "revisions": {
+    "sindresorhus/p-limit": "a8a6fbec4e0e866d6d779b10889bb4f5567e70eb",
+    "expressjs/cors": "5317ebe670db2aaebc1d496eb5d33493deefb3ed",
+    "motdotla/dotenv": "4c5450405612e4368e0d46d44da01942cf22a707",
+    "tkem/cachetools": "e1d6511a04d61a819c61691965b5bbdc7511418c",
+    "psf/requests": "c184a0aa7339f34552864ca8adcd1b9b5191e9ea"
+  },
+  "cases": [
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "How does validateConcurrency treat Infinity and zero?",
+      "expected": [
+        "index.js"
+      ],
+      "fact": "Accepts positive infinity and rejects zero.",
+      "group": "original"
+    },
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "What happens if rejectOnClear is a string instead of a boolean?",
+      "expected": [
+        "index.js"
+      ],
+      "fact": "Throws TypeError.",
+      "group": "original"
+    },
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "When does resumeNext start a queued job?",
+      "expected": [
+        "index.js"
+      ],
+      "fact": "Space below concurrency limit and queue nonempty.",
+      "group": "original"
+    },
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "How is the pendingCount property computed?",
+      "expected": [
+        "index.js"
+      ],
+      "fact": "Reads queue.size.",
+      "group": "original"
+    },
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "What happens to activeCount when a running task finishes?",
+      "expected": [
+        "index.js"
+      ],
+      "fact": "Decremented before trying next task.",
+      "group": "original"
+    },
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "How is a task rejection preserved for the caller despite the internal catch?",
+      "expected": [
+        "index.js"
+      ],
+      "fact": "Caller gets the result promise before internal await.",
+      "group": "original"
+    },
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "How does the concurrency setter schedule more work?",
+      "expected": [
+        "index.js"
+      ],
+      "fact": "Uses queueMicrotask to fill available slots.",
+      "group": "original"
+    },
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "What arguments does the map implementation pass to the mapper?",
+      "expected": [
+        "index.js"
+      ],
+      "fact": "Value and index.",
+      "group": "original"
+    },
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "What error is sent to pending tasks when rejectOnClear is enabled?",
+      "expected": [
+        "index.js"
+      ],
+      "fact": "AbortError from AbortSignal.abort().reason.",
+      "group": "original"
+    },
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "How does limitFunction expose queue clearing on the wrapped function?",
+      "expected": [
+        "index.js"
+      ],
+      "fact": "Defines clearQueue using limit.clearQueue.",
+      "group": "original"
+    },
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "Why can nested calls to the same limiter hang?",
+      "expected": [
+        "readme.md"
+      ],
+      "fact": "Outer tasks hold slots needed by inner tasks, causing deadlock.",
+      "group": "original"
+    },
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "Does clearing the queue cancel jobs already running?",
+      "expected": [
+        "readme.md"
+      ],
+      "fact": "No, only pending tasks are discarded.",
+      "group": "original"
+    },
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "Which promise utility does the partial results recipe use?",
+      "expected": [
+        "recipes.md"
+      ],
+      "fact": "Promise.allSettled.",
+      "group": "original"
+    },
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "Which two signals trigger graceful shutdown in the recipe?",
+      "expected": [
+        "recipes.md"
+      ],
+      "fact": "SIGTERM and SIGINT.",
+      "group": "original"
+    },
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "/file index.d.ts",
+      "expected": [
+        "index.d.ts"
+      ],
+      "fact": "index.d.ts",
+      "group": "lookup"
+    },
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "/file test.js",
+      "expected": [
+        "test.js"
+      ],
+      "fact": "test.js",
+      "group": "lookup"
+    },
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "/file benchmark.js",
+      "expected": [
+        "benchmark.js"
+      ],
+      "fact": "benchmark.js",
+      "group": "lookup"
+    },
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "/file scripts/benchmarker.js",
+      "expected": [
+        "scripts/benchmarker.js"
+      ],
+      "fact": "scripts/benchmarker.js",
+      "group": "lookup"
+    },
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "/file src/worker-pool.js",
+      "expected": [],
+      "fact": "No matching item",
+      "group": "lookup"
+    },
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "/file examples/retry.ts",
+      "expected": [],
+      "fact": "No matching item",
+      "group": "lookup"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "How does isOriginAllowed handle an array of allowed origins?",
+      "expected": [
+        "lib/index.js"
+      ],
+      "fact": "Recursive check, any match succeeds.",
+      "group": "original"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "How does isOriginAllowed check a regular expression?",
+      "expected": [
+        "lib/index.js"
+      ],
+      "fact": "Calls allowedOrigin.test(origin).",
+      "group": "original"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "What Vary header is added for a fixed string origin?",
+      "expected": [
+        "lib/index.js"
+      ],
+      "fact": "Vary Origin.",
+      "group": "original"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "What does configureMethods do with an array of HTTP methods?",
+      "expected": [
+        "lib/index.js"
+      ],
+      "fact": "Joins with commas.",
+      "group": "original"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "What header is reflected when no allowedHeaders are supplied?",
+      "expected": [
+        "lib/index.js"
+      ],
+      "fact": "Access-Control-Request-Headers.",
+      "group": "original"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "When does configureCredentials include the credentials header?",
+      "expected": [
+        "lib/index.js"
+      ],
+      "fact": "When credentials is true.",
+      "group": "original"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "What does configureMaxAge do with numeric zero?",
+      "expected": [
+        "lib/index.js"
+      ],
+      "fact": "Converts to string 0 and sends it.",
+      "group": "original"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "What happens to OPTIONS requests when preflightContinue is true?",
+      "expected": [
+        "lib/index.js"
+      ],
+      "fact": "Calls next instead of ending the response.",
+      "group": "original"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "Why is Content-Length set to zero on successful preflight responses?",
+      "expected": [
+        "lib/index.js"
+      ],
+      "fact": "Avoid browsers such as Safari hanging on a body.",
+      "group": "original"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "How does the middleware handle an origin callback error?",
+      "expected": [
+        "lib/index.js"
+      ],
+      "fact": "Passes the error to next.",
+      "group": "original"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "Which legacy clients motivate the example that changes optionsSuccessStatus to 200?",
+      "expected": [
+        "README.md"
+      ],
+      "fact": "IE11 and smart TVs.",
+      "group": "original"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "How can I enable preflight for just one Express route?",
+      "expected": [
+        "README.md"
+      ],
+      "fact": "Use app.options(path, cors()).",
+      "group": "original"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "Do I need a separate OPTIONS route when using app-wide CORS middleware?",
+      "expected": [
+        "README.md"
+      ],
+      "fact": "No, preflight is already handled.",
+      "group": "original"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "What arguments are supplied to the dynamic origin function?",
+      "expected": [
+        "README.md"
+      ],
+      "fact": "Request origin and callback.",
+      "group": "original"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "/file test/example-app.js",
+      "expected": [
+        "test/example-app.js"
+      ],
+      "fact": "test/example-app.js",
+      "group": "lookup"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "/file test/error-response.js",
+      "expected": [
+        "test/error-response.js"
+      ],
+      "fact": "test/error-response.js",
+      "group": "lookup"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "/file test/issue-2.js",
+      "expected": [
+        "test/issue-2.js"
+      ],
+      "fact": "test/issue-2.js",
+      "group": "lookup"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "/file HISTORY.md",
+      "expected": [
+        "HISTORY.md"
+      ],
+      "fact": "HISTORY.md",
+      "group": "lookup"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "/file lib/redis-cache.js",
+      "expected": [],
+      "fact": "No matching item",
+      "group": "lookup"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "/file test/websocket.spec.js",
+      "expected": [],
+      "fact": "No matching item",
+      "group": "lookup"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "Which parser does parse use when the fast option is disabled?",
+      "expected": [
+        "lib/main.js"
+      ],
+      "fact": "parseRegex.",
+      "group": "original"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "How does _resolveHome handle a leading tilde?",
+      "expected": [
+        "lib/main.js"
+      ],
+      "fact": "Joins os.homedir() with remaining path.",
+      "group": "original"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "What encoding does configDotenv assume when none is specified?",
+      "expected": [
+        "lib/main.js"
+      ],
+      "fact": "utf8.",
+      "group": "original"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "How does parseRegex normalize Windows line endings?",
+      "expected": [
+        "lib/main.js"
+      ],
+      "fact": "Replaces CRLF and bare CR with LF.",
+      "group": "original"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "Which escape sequences are expanded inside double quoted values?",
+      "expected": [
+        "lib/main.js"
+      ],
+      "fact": "Backslash n and backslash r become newline and carriage return.",
+      "group": "original"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "Which error code does populate throw for null arguments?",
+      "expected": [
+        "lib/main.js"
+      ],
+      "fact": "OBJECT_REQUIRED.",
+      "group": "original"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "What happens to existing values when override is false?",
+      "expected": [
+        "lib/main.js"
+      ],
+      "fact": "Existing values are retained.",
+      "group": "original"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "How are partial results returned when one of multiple files fails to load?",
+      "expected": [
+        "lib/main.js"
+      ],
+      "fact": "Returns parsed data together with last error.",
+      "group": "original"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "How does _configOptions handle undefined option values?",
+      "expected": [
+        "lib/main.js"
+      ],
+      "fact": "Deletes them from a copy.",
+      "group": "original"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "Which string values does parseBoolean recognize as false?",
+      "expected": [
+        "lib/config-options.js"
+      ],
+      "fact": "false, 0, no, off, empty string.",
+      "group": "original"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "Is parseBoolean case sensitive when interpreting strings?",
+      "expected": [
+        "lib/config-options.js"
+      ],
+      "fact": "No, lowercases the input.",
+      "group": "original"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "How do I include a literal hash character in a value without starting a comment?",
+      "expected": [
+        "README.md"
+      ],
+      "fact": "Quote the value.",
+      "group": "original"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "How can I write variables into my own object instead of the process environment?",
+      "expected": [
+        "README.md"
+      ],
+      "fact": "Pass processEnv.",
+      "group": "original"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "Which option suppresses the injection log message?",
+      "expected": [
+        "README.md"
+      ],
+      "fact": "quiet true.",
+      "group": "original"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "/file config.js",
+      "expected": [
+        "config.js"
+      ],
+      "fact": "config.js",
+      "group": "lookup"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "/file lib/main.d.ts",
+      "expected": [
+        "lib/main.d.ts"
+      ],
+      "fact": "lib/main.d.ts",
+      "group": "lookup"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "/file lib/spawn-command.js",
+      "expected": [
+        "lib/spawn-command.js"
+      ],
+      "fact": "lib/spawn-command.js",
+      "group": "lookup"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "/file scripts/parse-perf.js",
+      "expected": [
+        "scripts/parse-perf.js"
+      ],
+      "fact": "scripts/parse-perf.js",
+      "group": "lookup"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "/file src/ini-parser.js",
+      "expected": [],
+      "fact": "No matching item",
+      "group": "lookup"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "/file examples/postgres.ts",
+      "expected": [],
+      "fact": "No matching item",
+      "group": "lookup"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "What does Cache do with a negative maxsize?",
+      "expected": [
+        "src/cachetools/__init__.py"
+      ],
+      "fact": "Raises ValueError.",
+      "group": "original"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "How much space does the default Cache.getsizeof assign to a value?",
+      "expected": [
+        "src/cachetools/__init__.py"
+      ],
+      "fact": "One unit.",
+      "group": "original"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "How does Cache.__missing__ signal an absent key?",
+      "expected": [
+        "src/cachetools/__init__.py"
+      ],
+      "fact": "Raises KeyError.",
+      "group": "original"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "What does FIFOCache.popitem remove?",
+      "expected": [
+        "src/cachetools/__init__.py"
+      ],
+      "fact": "The first inserted key and value.",
+      "group": "original"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "How does LRUCache update recency when reading a key?",
+      "expected": [
+        "src/cachetools/__init__.py"
+      ],
+      "fact": "Moves the key to the end of the order.",
+      "group": "original"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "Which function does RRCache use by default for choosing a victim?",
+      "expected": [
+        "src/cachetools/__init__.py"
+      ],
+      "fact": "random.choice.",
+      "group": "original"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "What clock does TTLCache use by default?",
+      "expected": [
+        "src/cachetools/__init__.py"
+      ],
+      "fact": "time.monotonic.",
+      "group": "original"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "What does TTLCache.expire return when nothing has expired?",
+      "expected": [
+        "src/cachetools/__init__.py"
+      ],
+      "fact": "An empty list.",
+      "group": "original"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "What fields are stored in CacheInfo?",
+      "expected": [
+        "src/cachetools/__init__.py"
+      ],
+      "fact": "hits, misses, maxsize, currsize.",
+      "group": "original"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "How does hashkey keep keyword argument order from changing the cache key?",
+      "expected": [
+        "src/cachetools/keys.py"
+      ],
+      "fact": "Sorts keyword items.",
+      "group": "original"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "Does methodkey include the instance in the cache key?",
+      "expected": [
+        "src/cachetools/keys.py"
+      ],
+      "fact": "No, self is excluded.",
+      "group": "original"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "How does typedkey distinguish otherwise equal arguments of different types?",
+      "expected": [
+        "src/cachetools/keys.py"
+      ],
+      "fact": "Appends the argument types.",
+      "group": "original"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "What is the default maximum size for fifo_cache?",
+      "expected": [
+        "src/cachetools/func.py"
+      ],
+      "fact": "128.",
+      "group": "original"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "Which key function is selected when the decorator sets typed to true?",
+      "expected": [
+        "src/cachetools/func.py"
+      ],
+      "fact": "keys.typedkey.",
+      "group": "original"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "/def TLRUCache",
+      "expected": [
+        "src/cachetools/__init__.py"
+      ],
+      "fact": "src/cachetools/__init__.py",
+      "group": "lookup"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "/def typedmethodkey",
+      "expected": [
+        "src/cachetools/keys.py"
+      ],
+      "fact": "src/cachetools/keys.py",
+      "group": "lookup"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "/file tests/test_lfu.py",
+      "expected": [
+        "tests/test_lfu.py"
+      ],
+      "fact": "tests/test_lfu.py",
+      "group": "lookup"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "/file tests/test_ttl.py",
+      "expected": [
+        "tests/test_ttl.py"
+      ],
+      "fact": "tests/test_ttl.py",
+      "group": "lookup"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "/def DistributedRedisCache",
+      "expected": [],
+      "fact": "No matching item",
+      "group": "lookup"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "/file tests/test_memcached.py",
+      "expected": [],
+      "fact": "No matching item",
+      "group": "lookup"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "Does the head helper follow redirects by default?",
+      "expected": [
+        "src/requests/api.py"
+      ],
+      "fact": "No, allow_redirects defaults to false.",
+      "group": "original"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "How does the top level request function manage a temporary session?",
+      "expected": [
+        "src/requests/api.py"
+      ],
+      "fact": "Uses a Session context manager.",
+      "group": "original"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "Does Response.ok require exactly status code 200?",
+      "expected": [
+        "src/requests/models.py"
+      ],
+      "fact": "No, it tests whether raise_for_status raises HTTPError.",
+      "group": "original"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "What conditions make Response.is_redirect true?",
+      "expected": [
+        "src/requests/models.py"
+      ],
+      "fact": "Location header plus a redirect status.",
+      "group": "original"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "What chunk size is used when iterating directly over a Response?",
+      "expected": [
+        "src/requests/models.py"
+      ],
+      "fact": "128.",
+      "group": "original"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "Which exception does Response.json raise on malformed JSON?",
+      "expected": [
+        "src/requests/models.py"
+      ],
+      "fact": "requests.exceptions.JSONDecodeError.",
+      "group": "original"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "What does Response.close do if the body has not been consumed?",
+      "expected": [
+        "src/requests/models.py"
+      ],
+      "fact": "Closes the raw response.",
+      "group": "original"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "What error does iter_content raise if chunk_size is a string?",
+      "expected": [
+        "src/requests/models.py"
+      ],
+      "fact": "TypeError.",
+      "group": "original"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "How does CaseInsensitiveDict preserve header spelling while allowing case insensitive lookups?",
+      "expected": [
+        "src/requests/structures.py"
+      ],
+      "fact": "Lowercase lookup key maps to original key and value.",
+      "group": "original"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "How are two CaseInsensitiveDict objects compared for equality?",
+      "expected": [
+        "src/requests/structures.py"
+      ],
+      "fact": "Compares dictionaries built from lower_items.",
+      "group": "original"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "What happens if a response hook returns None in dispatch_hook?",
+      "expected": [
+        "src/requests/hooks.py"
+      ],
+      "fact": "Keeps previous hook data.",
+      "group": "original"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "How does dispatch_hook handle a single callable instead of a list?",
+      "expected": [
+        "src/requests/hooks.py"
+      ],
+      "fact": "Wraps it in a list.",
+      "group": "original"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "How does Session.mount prioritize adapters with overlapping prefixes?",
+      "expected": [
+        "src/requests/sessions.py"
+      ],
+      "fact": "Longer prefixes come first.",
+      "group": "original"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "Is URL prefix matching in Session.get_adapter case sensitive?",
+      "expected": [
+        "src/requests/sessions.py"
+      ],
+      "fact": "No, both strings are lowercased.",
+      "group": "original"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "/def HTTPAdapter",
+      "expected": [
+        "src/requests/adapters.py"
+      ],
+      "fact": "src/requests/adapters.py",
+      "group": "lookup"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "/def RequestsCookieJar",
+      "expected": [
+        "src/requests/cookies.py"
+      ],
+      "fact": "src/requests/cookies.py",
+      "group": "lookup"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "/file src/requests/status_codes.py",
+      "expected": [
+        "src/requests/status_codes.py"
+      ],
+      "fact": "src/requests/status_codes.py",
+      "group": "lookup"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "/file src/requests/__version__.py",
+      "expected": [
+        "src/requests/__version__.py"
+      ],
+      "fact": "src/requests/__version__.py",
+      "group": "lookup"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "/def AsyncWebsocketSession",
+      "expected": [],
+      "fact": "No matching item",
+      "group": "lookup"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "/file src/requests/http3_transport.py",
+      "expected": [],
+      "fact": "No matching item",
+      "group": "lookup"
+    },
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "Which queue library is imported by p-limit?",
+      "expected": [
+        "index.js"
+      ],
+      "fact": "yocto-queue",
+      "group": "fresh"
+    },
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "What does map return after scheduling all the promises?",
+      "expected": [
+        "index.js"
+      ],
+      "fact": "Promise.all(promises)",
+      "group": "fresh"
+    },
+    {
+      "repo": "sindresorhus/p-limit",
+      "question": "What does limitFunction return to its caller?",
+      "expected": [
+        "index.js"
+      ],
+      "fact": "limitedFunction",
+      "group": "fresh"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "What is the default optionsSuccessStatus for preflight?",
+      "expected": [
+        "lib/index.js"
+      ],
+      "fact": "204",
+      "group": "fresh"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "What HTTP methods does the defaults object list?",
+      "expected": [
+        "lib/index.js"
+      ],
+      "fact": "GET HEAD PUT PATCH POST DELETE",
+      "group": "fresh"
+    },
+    {
+      "repo": "expressjs/cors",
+      "question": "How does configureExposedHeaders serialize an array?",
+      "expected": [
+        "lib/index.js"
+      ],
+      "fact": "comma joined",
+      "group": "fresh"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "Which directory is the default dotenvPath resolved relative to?",
+      "expected": [
+        "lib/main.js"
+      ],
+      "fact": "process.cwd()",
+      "group": "fresh"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "Which option is forwarded through parseOptions in configDotenv?",
+      "expected": [
+        "lib/main.js"
+      ],
+      "fact": "fast",
+      "group": "fresh"
+    },
+    {
+      "repo": "motdotla/dotenv",
+      "question": "Where does configDotenv accumulate values before updating the environment?",
+      "expected": [
+        "lib/main.js"
+      ],
+      "fact": "parsedAll",
+      "group": "fresh"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "What does LFUCache.popitem evict?",
+      "expected": [
+        "src/cachetools/__init__.py"
+      ],
+      "fact": "least frequently used pair",
+      "group": "fresh"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "What exception does LRUCache.popitem raise on an empty cache?",
+      "expected": [
+        "src/cachetools/__init__.py"
+      ],
+      "fact": "KeyError",
+      "group": "fresh"
+    },
+    {
+      "repo": "tkem/cachetools",
+      "question": "What base class does TTLCache inherit from?",
+      "expected": [
+        "src/cachetools/__init__.py"
+      ],
+      "fact": "_TimedCache",
+      "group": "fresh"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "What does Response.__exit__ call?",
+      "expected": [
+        "src/requests/models.py"
+      ],
+      "fact": "self.close()",
+      "group": "fresh"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "What does Response.iter_lines do with a final pending fragment?",
+      "expected": [
+        "src/requests/models.py"
+      ],
+      "fact": "yield pending",
+      "group": "fresh"
+    },
+    {
+      "repo": "psf/requests",
+      "question": "What exception does Response.iter_content raise for an already consumed boolean stream state?",
+      "expected": [
+        "src/requests/models.py"
+      ],
+      "fact": "StreamConsumedError",
+      "group": "fresh"
+    }
+  ]
+}

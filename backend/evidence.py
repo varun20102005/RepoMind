@@ -10,11 +10,20 @@ def symbol(question):
     qualified = re.search(r"\b[A-Z]\w*\.\w+\b", question)
     if qualified:
         return qualified.group()
+    iteration = re.search(r"\biterat(?:ing|e|ion)\b[^?]{0,45}\b([A-Z]\w+)\b", question)
+    if iteration:
+        return iteration[1] + ".__iter__"
     constructor = re.search(r"\b([A-Z]\w+) (?:constructor|initializer)\b", question)
     if constructor:
         return constructor[1] + ".__init__"
+    function = re.search(r"\b(?:the |level )([a-z_]\w+) (?:function|helper)\b", question)
+    if function:
+        return function[1]
     names = [t for t in identifiers(question) if t[0].isupper() and "_" not in t]
-    return names[0] if len(names) == 1 else None
+    if len(names) == 1:
+        return names[0]
+    classes = re.findall(r"\b[A-Z]\w*[A-Z][a-z]\w*\b", question)
+    return classes[0] if len(classes) == 1 else None
 
 
 def source(docs, name):
@@ -31,13 +40,67 @@ def source(docs, name):
     return dict(file_path=file, start_line=start, end_line=start+text.count("\n"), content=text)
 
 
+SCRIPT = (".js", ".jsx", ".ts", ".tsx")
+DECL = re.compile(
+    r"^[ \t]*(?:(?:export|default|async|declare|public|private|static|readonly)\s+)*"
+    r"(?:(?:const|let|var|function|class|interface|type|enum)\s+([$\w]+)"
+    r"|([$\w]+)\s*(?::\s*\{|(?:<[^>\n]+>)?\([^()\n]*\)\s*(?::[^;\n{]+)?\{))", re.M)
+
+
+def _window(path, lines, index, before, after):
+    first = max(0, index-before)
+    text = "\n".join(lines[first:index+after+1])[:2400]
+    if len(text.splitlines()) <= index-first:
+        return None
+    return dict(file_path=path, start_line=first+1, end_line=first+1+text.count("\n"), content=text)
+
+
+def named_passage(question, docs):
+    """Prefer a matching declaration or section over incidental mentions."""
+    words = set(re.findall(r"[a-z0-9]+", question.lower()))
+    names = set(re.findall(r"\b[a-zA-Z_]\w{2,}\b", question))
+    names -= set("for with and the how what when does that return function class new this try catch while switch".split())
+    explicit = identifiers(question)
+    candidates = []
+    for path, doc in docs.items():
+        content = doc["content"]
+        if path.endswith(".md"):
+            for m in re.finditer(r"^#{1,5}[ \t]+(.+)$", content, re.M):
+                terms = set(re.findall(r"[a-z0-9]+", m[1].lower())) - {"and", "for", "the", "with", "using", "how"}
+                if len(terms & words) >= 2 and len(terms & words) >= .65*len(terms):
+                    candidates.append((2, -len(terms & words), path, m.start()))
+        elif path.endswith(SCRIPT) and not re.search(r"(^|/)(__tests__|tests?|fixtures|scripts|benchmarks?)(/|\.)|\.(test|spec)\.", path):
+            for m in DECL.finditer(content):
+                name = m[1] or m[2]
+                if name in names:
+                    rank = 3 if path.endswith(".d.ts") else 0 if name in explicit else 1
+                    candidates.append((rank, -len(name), path, m.start()))
+    if candidates:
+        _, _, path, offset = min(candidates)
+        content = docs[path]["content"]
+        return _window(path, content.splitlines(), content.count("\n", 0, offset), 1, 34)
+
+
 def supplement(question, docs, hits):
+    if re.search(r"\b(?:which|what) (?:guide|documentation|docs)\b", question, re.I):
+        guides = [h for h in hits if h["file_path"].endswith((".md", ".html"))]
+        if guides:
+            return guides[:5]
     name = symbol(question)
     extra = source(docs, name) if name else None
-    if extra and not any(h["file_path"] == extra["file_path"] and
-                         h["start_line"] <= extra["start_line"] <= h["end_line"] for h in hits):
-        hits = list(hits)
-        hits.insert(0 if "." in name else 1, extra)
+    if not extra:
+        extra = named_passage(question, docs)
+        if extra:
+            # Preserve the original ranks after promoting the matching source.
+            return [extra] + [h for h in hits if h["file_path"] != extra["file_path"] or
+                              h["end_line"] < extra["start_line"] or
+                              h["start_line"] > extra["end_line"]][:4]
+    if extra:
+        hits = [h for h in hits if h["file_path"] != extra["file_path"] or
+                not h["start_line"] <= extra["start_line"] <= h["end_line"]]
+        # Keep the top usage example for how-to questions.
+        usage = re.match(r"how (?:can|do) (?:I|we)\b", question, re.I)
+        hits.insert(1 if usage and "." not in name else 0, extra)
     if re.search(r"\b(?:Python|implementation|implemented|source code)\b", question, re.I):
         # A guide can outrank the corresponding implementation (foo-bar.md -> foo_bar.py).
         stems = {PurePosixPath(h["file_path"]).stem.replace("-", "_") for h in hits
@@ -118,7 +181,7 @@ def generation_context(question, docs, hits):
     for hit in hits:
         file = hit["file_path"]
         content = docs.get(file, {}).get("content", "")
-        if not content or not file.endswith((".py", ".md")):
+        if not content or not file.endswith((".py", ".md", *SCRIPT)):
             result.append(hit)
             continue
         lines = content.splitlines()
@@ -146,11 +209,22 @@ def generation_context(question, docs, hits):
                 best = _best_line(lines, near, words)
                 if best is not None:
                     start, end = max(1, best-8), best+18
+        elif file.endswith(SCRIPT):
+            start, end = max(1, a-18), min(len(lines), b+32)
+            limit = 6000
         elif file.endswith(".md"):
             headings = [i for i, line in enumerate(lines) if line.startswith("#")]
             best = _best_line(lines, headings, words)
+            # Keep relevant retrieved paragraphs. Replacing every hit with one
+            # heading can erase distinct evidence, including the end of a recipe.
             if best is not None:
-                start, end = best+1, best+32
+                overlap = words.intersection(re.findall(r"[a-z]+", hit["content"].lower()))
+                if a <= best+1 <= b:
+                    start, end = a, max(b, best+40)
+                    limit = 4000
+                elif file not in expanded and len(overlap) < 2:
+                    start, end = best+1, best+32
+                expanded.add(file)
         text = "\n".join(lines[start-1:end])
         if not text or len(text) > limit:
             result.append(hit)

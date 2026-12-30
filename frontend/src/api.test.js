@@ -73,3 +73,9 @@ test("semantic review status distinguishes a missing model from a completed run"
   assert.match(semanticLabel({nli:"unavailable"}), /could not run/);
   assert.match(semanticLabel(null), /Wording checks only/);
 });
+
+test("uncertain wording stays distinct from a citation problem", () => {
+  const report = {claims: [{}], matched: 0, needs_review: true};
+  assert.match(evidenceLabel({...report, review_level: "unverified"}), /Check cited sources/);
+  assert.match(evidenceLabel({...report, review_level: "priority"}), /Review suggested/);
+});

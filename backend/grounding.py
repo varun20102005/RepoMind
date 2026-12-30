@@ -3,10 +3,38 @@ import re
 from backend import nli
 from functools import lru_cache
 
-CITE = re.compile(r"\[([0-9]{1,6})\](?!\()")
+CITE = re.compile(r"(?<![\w)])\[([0-9]{1,6})\](?!\()")
 STOP = set("a an the is are was were be by from this that these those it its with of for in at on to as and or uses use used using has have does do file project repository code application".split())
 NEG = set("no not never without cannot none false disabled".split())
 MAX_CLAIMS = 50
+
+
+def citation_ids(text):
+    """Ignore Markdown code, links and expressions such as items[0]."""
+    ids = []
+    fence = None
+    for line in text.splitlines():
+        stripped = line.lstrip()
+        if stripped.startswith(("~~~", chr(96)*3)):
+            if not fence:
+                fence = stripped[:3]
+            elif stripped.startswith(fence):
+                fence = None
+        elif not fence:
+            ids.extend(int(n) for n in CITE.findall(re.sub(r"`[^`]*`", "", line)))
+    return ids
+
+
+def review_level(report):
+    """Separate concrete discrepancies from wording the lexical check cannot verify."""
+    if not report["needs_review"]:
+        return "matched"
+    if (report.get("topic_mismatch") or report["truncated"] or not report["claims"] or report["nli"] == "unavailable"
+            or any(row["result"] not in {"match", "weak"}
+                   or row.get("semantic") in {"contradiction", "limit"}
+                   for row in report["claims"])):
+        return "priority"
+    return "unverified"
 
 
 def tokens(text):
@@ -35,7 +63,7 @@ def sentences(text):
                 yield span, None
 
 
-def evaluate(answer, hits):
+def evaluate(answer, hits, question=""):
     """Use only the numbered, model-visible content for each claim."""
     @lru_cache(maxsize=64)
     def passages(index):
@@ -53,6 +81,11 @@ def evaluate(answer, hits):
         words = set(ordered)
         if not words - NEG or "[REDACTED]" in span:
             return "unclear"
+        # Do not infer a contradiction from an unrelated line sharing one word.
+        numbers = {w for w in words if any(c.isdigit() for c in w)}
+        available = {w for i in ids for line in passages(i) for w in line}
+        if numbers - available:
+            return "number"
         reason = "weak"
         for i in ids:
             for sequence in passages(i):
@@ -60,10 +93,11 @@ def evaluate(answer, hits):
                 if not (words - NEG) & candidate:
                     continue
                 if bool(words & NEG) != bool(candidate & NEG):
-                    reason = "negation"
+                    if words - NEG <= candidate:
+                        reason = "negation"
                     continue
                 if any(any(c.isdigit() for c in w) for w in words - candidate):
-                    if reason != "negation":
+                    if reason != "negation" and words - numbers <= candidate:
                         reason = "number"
                     continue
                 if words <= candidate:
@@ -80,10 +114,18 @@ def evaluate(answer, hits):
         if len(rows) >= MAX_CLAIMS:
             truncated = True
             break
-        ids = sorted({int(i) for i in CITE.findall(span)})
+        ids = sorted(set(citation_ids(span)))
         result = kind or check(span, ids)
         rows.append(dict(claim=span[:240], shortened=len(span)>240, citations=ids[:12], result=result))
     matched = sum(row["result"] == "match" for row in rows)
     report = dict(method="lexical-v1", claims=rows, matched=matched, truncated=truncated,
                 needs_review=truncated or not rows or matched != len(rows))
-    return nli.attach(report, hits, lambda text: CITE.sub("", text).strip())
+    report = nli.attach(report, hits, lambda text: CITE.sub("", text).strip())
+    # A verbatim passage can still answer a different question. Only flag long
+    # responses with no shared topic words. Short lookup answers need no restatement.
+    terms = {t for t in tokens(question) if len(t) >= 4} - {"what", "when", "which", "where", "does"}
+    response = tokens(CITE.sub("", answer))
+    if len(terms) >= 3 and len(response) >= 6 and terms.isdisjoint(response):
+        report.update(topic_mismatch=True, needs_review=True)
+    report["review_level"] = review_level(report)
+    return report
