@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 from fastapi.testclient import TestClient
 
-from backend import api, repositories as r
+from backend import api, grounding, repositories as r
 from backend.evaluate import score
 from evaluation.pinned import INDEX
 
@@ -25,17 +25,22 @@ def inspect_events(case, events, docs):
            1 <= item["start"] <= item["end"] <= docs[item["file"]]["content"].count("\n")+1]
     metrics = score(case["expected"], [item["file"] for item in refs], 5)
     report = done.get("grounding") or {}
+    answer = "".join(event["text"] for event in events if event["type"] == "text")
+    ids = {int(value) for value in grounding.CITE.findall(answer)}
+    cited = {ref["file"] for ref in refs if ref["id"] in ids and ref["id"] not in bad}
+    expected_cited = done["status"] == "success" and bool(cited.intersection(case["expected"]))
     return dict(status=done["status"], route=sources["route"], attempted=sources["generating"],
                 passed=bool(metrics.get("abstained", metrics.get("recall"))),
                 refs=len(refs), invalid_ranges=bad, matched=report.get("matched"),
+                cited_expected=expected_cited if sources["generating"] else None,
                 claims=len(report.get("claims", [])), review=report.get("needs_review"))
 
 
-def run(offline):
+def run(offline, fresh=False):
     entries = r.registry()["repos"]
     revisions = r.read(ROOT / "revisions.json")
-    cases = r.read(ROOT / "questions100.json")
-    if len(cases) != 100 or any(entries.get(n, {}).get("commit") != s for n, s in revisions.items()):
+    cases = r.read(ROOT / ("fresh20.json" if fresh else "questions100.json"))
+    if len(cases) != (20 if fresh else 100) or any(entries.get(n, {}).get("commit") != s for n, s in revisions.items()):
         raise SystemExit("Index the three pinned snapshots first")
     # Redirect all SQLite writes to temporary storage. Absolute snapshot paths
     # still point to the original immutable indexes.
@@ -69,7 +74,9 @@ def run(offline):
                     os.environ.pop("GEMINI_API_KEY", None)
                 else:
                     os.environ["GEMINI_API_KEY"] = original_key
-    return dict(offline=offline, statuses=dict(Counter(row["status"] for row in rows)),
+    return dict(offline=offline, suite="fresh20" if fresh else "questions100",
+                cited_expected=sum(row["cited_expected"] is True for row in rows),
+                statuses=dict(Counter(row["status"] for row in rows)),
                 passed=sum(row["passed"] for row in rows), refs=sum(row["refs"] for row in rows),
                 bad_ranges=sum(len(row["invalid_ranges"]) for row in rows),
                 attempted=sum(row["attempted"] for row in rows), cases=rows)
@@ -79,9 +86,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--live", action="store_true", help="Allow paid Gemini API calls")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--fresh", action="store_true", help="Use the 20 validation questions")
     args = parser.parse_args()
     r.BASE = INDEX
-    result = run(not args.live)
+    result = run(not args.live, fresh=args.fresh)
     args.out.write_text(json.dumps(result, indent=2), encoding="utf8")
     print({k:v for k,v in result.items() if k != "cases"})
     if args.live and ("success" not in result["statuses"] or any(

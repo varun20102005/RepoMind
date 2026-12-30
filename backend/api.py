@@ -251,7 +251,28 @@ def retrieve(name,entry,question):
     return "hybrid", evidence.supplement(question, focus.docs(path), hits)
 
 
-def generate(question,hits):
+def generate(question, hits):
+    """Retry one short uncited response before any text has reached the user."""
+    pending = []
+    with closing(_generate(question, hits, SYSTEM)) as stream:
+        for chunk in stream:
+            pending.append(chunk)
+            text = "".join(pending)
+            if grounding.CITE.search(text) or "\n" in text.strip() or len(text) >= 1200:
+                yield from pending
+                yield from stream
+                return
+    answer = "".join(pending).strip()
+    if not answer or answer == NO_ANSWER:
+        yield from pending
+        return
+    # Re-ask from original evidence only. Never invent a citation or replay partial output.
+    reminder = "\nThe previous response lacked citation IDs. Cite the supporting ID or abstain."
+    with closing(_generate(question, hits, SYSTEM + reminder)) as retry:
+        yield from retry
+
+
+def _generate(question, hits, system):
     from dotenv import load_dotenv
     from google import genai
     from google.genai import errors,types
@@ -268,7 +289,7 @@ def generate(question,hits):
             sent = False
             try:
                 stream = client.models.generate_content_stream(model=model,contents=build_prompt(question,hits),
-                            config=types.GenerateContentConfig(system_instruction=SYSTEM))
+                            config=types.GenerateContentConfig(system_instruction=system))
                 reason = None
                 with closing(stream):
                     for chunk in stream:
@@ -290,7 +311,7 @@ def generate(question,hits):
 
 def events(name,entry,question,gemini,prior=None):
     def validate_citations(text, passages):
-        ids = re.findall(r"\[([0-9]{1,6})\]",text)
+        ids = grounding.CITE.findall(text)
         return bool(ids) and all(1 <= int(i) <= len(passages) for i in ids)
     revision = entry["commit"]
     query = focus.followup(question, prior)
@@ -318,6 +339,10 @@ def events(name,entry,question,gemini,prior=None):
                 h["content"] = "Static inventory, runtime unverified. " + " ".join(
                     row for row in facts if f"[{i}]" in row)[:1400]
         generating = bool(hits and gemini and (enrich or route in ("hybrid","focused","graph") and not query.startswith("/")))
+        if generating and route == "hybrid" and entry.get("snapshot") and not guardrails.suspicious(hits):
+            docs = focus.docs(r.folder(entry))
+            if docs:
+                hits = evidence.generation_context(query, docs, hits)
         if generating and guardrails.suspicious(hits):
             generating = False
             route, hits = "guardrail", []

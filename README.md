@@ -17,7 +17,23 @@ The [per-question results](evaluation/benchmark.csv) compare commit 16f8bbb agai
 
 The development set informed the fixes. The validation set uses the same repositories and missed the web developer question about solution.html. Neither set measures generated answer quality. The changes use qualified Python declarations, match guide names to implementation files, route documentation questions before stack detection and require multiple matching terms for the empty-result text fallback.
 
-The offline chat audit sent all 100 questions through the streaming API with Gemini enabled and its key disabled. There were 64 local fallbacks, 26 direct lookups and 10 correct abstentions. All 290 source ranges were within the indexed files. Twelve controlled citation and claim checks passed, including changes to dates, negation and attribution. Live answer quality and hallucination rate remain unmeasured.
+The offline chat audit sent all 100 questions through the streaming API with Gemini enabled and its key disabled. There were 64 local fallbacks, 26 direct lookups and 10 correct abstentions. All 290 source ranges were within the indexed files. Twelve controlled citation and claim checks passed, including changes to dates, negation and attribution. These offline checks do not measure generation quality.
+
+### Gemini citation evaluation
+
+We compared the original 100 questions against the previous run with Gemini 3.5 Flash Lite. RepoMind handled 36 questions locally. The remaining 64 were eligible for generation. A pass requires a completed answer with valid references including the expected file. This measures file attribution. It cannot establish factual accuracy or completeness.
+
+| Run | Expected file cited | Rate |
+| --- | ---: | ---: |
+| Previous live benchmark | 51/64 | 79.7% |
+| New live responses before grouped reference support | 61/64 | 95.3% |
+| Same responses replayed with grouped reference support | 63/64 | 98.4% |
+
+The live audit used cached retrieval results from the pinned snapshots and sent the expanded passages through the chat handler. The parser now handles grouped IDs such as [1, 2] at sentence boundaries. Replay recognized two additional answers without changing their source IDs. One answer cited the shell completion guide instead of the implementation. All 290 original source ranges were valid.
+
+On the separate 20-question validation set, 15 of 16 generated answers cited the expected file. One cited a different file. Two missing-item lookups correctly abstained, one prompt was blocked by the evidence guardrail and one lookup returned no results despite an expected file. End-to-end, 15 of 18 positive validation questions got an answer citing the expected file. Both sets use the same three repositories.
+
+Gemini mode now looks for complete definitions, class documentation and matching guide headings in the retrieved files. Larger excerpts can increase input tokens. A short answer without references may trigger one additional generation before any output is displayed. The API keeps the insufficient-evidence response and never assigns a missing source ID on the model's behalf.
 
 ### Reproduce the checks
 
@@ -33,6 +49,7 @@ For a paid live run, configure GEMINI_API_KEY and GEMINI_MODEL privately in the 
 
 ~~~powershell
 python -m evaluation.chat_audit --live --out data/live.json
+python -m evaluation.chat_audit --live --fresh --out data/validation.json
 ~~~
 
 ### Deploy a protected demo
@@ -241,7 +258,7 @@ Create a local `.env` file in the project root. Obtain a key from [Google AI Stu
 
 ```dotenv
 GEMINI_API_KEY=replace_with_your_key
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 GEMINI_FALLBACK_MODEL=gemini-3.5-flash
 GEMINI_TIMEOUT_MS=12000
 ```

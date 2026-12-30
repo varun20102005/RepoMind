@@ -51,11 +51,25 @@ def clean(hits):
     return [{k: redact(v) if isinstance(v, str) else v for k, v in h.items()} for h in hits]
 
 
+# Only split grouped references in prose at the end of a sentence.
+# Keep every ID (including invalid ones) for validation against the source list.
+_GROUP = re.compile(r"(?<=\s)\[([0-9]{1,6}(?:,[ \t]*[0-9]{1,6}){1,11})\](?=[.!?](?:\s|$)|[ \t]*$)")
+
+
+def _expand_refs(line):
+    def replace(match):
+        if line[:match.start()].count(chr(96)) % 2:
+            return match[0]
+        return " ".join("[" + item.strip() + "]" for item in match[1].split(","))
+    return _GROUP.sub(replace, line)
+
+
 class OutputFilter:
     """Wait for complete lines so transport boundaries cannot split a token."""
     def __init__(self):
         self.pending = []
         self.hidden = False
+        self.fence = None
 
     def feed(self, chunk):
         if self.hidden:
@@ -70,10 +84,20 @@ class OutputFilter:
     def flush(self):
         line = "".join(self.pending)
         parts, self.pending = self.pending, []
+        marker = line.lstrip()[:3]
+        in_code = bool(self.fence)
+        if marker in (chr(96)*3, "~~~"):
+            in_code = True
+            if marker == self.fence:
+                self.fence = None
+            elif not self.fence:
+                self.fence = marker
         if _PEM.search(line):
             self.hidden = True
             yield MASK
         elif (safe := redact(line)) != line:
             yield safe
+        elif not in_code and (expanded := _expand_refs(line)) != line:
+            yield expanded
         else:
             yield from parts
