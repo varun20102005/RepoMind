@@ -417,3 +417,7 @@ These are individual observations from the development environment. Snapshot con
 | Windows error 1455 while loading MiniLM | Check committed memory, free disk space, and system-managed paging. Close unused processes before retrying. |
 | Gemini returns 503 or 504 | Inspect the model and request timing. Use `--local` to keep working while generation is unavailable. |
 | A definition lookup misses a method | Try a qualified name such as `/def Command.parse_args` and check for skipped Python files. |
+
+### Optional hosted integration check
+
+Set `REPOMIND_VERIFY_REPO` to a public GitHub owner/repository on an owner workspace with PostgreSQL. This starts a background check once per repository, with the attempt recorded before indexing to prevent repeat API charges after a restart. It indexes the repository, verifies graph retrieval, saves a local overview, asks a Gemini follow-up and reads both messages back. This can send public repository excerpts to Google and use quota. Inspect the individual mode and status lines in the server logs. A successful readback by itself does not verify Gemini. Clear the variable after checking. The index still requires persistent storage or reindexing after a restart.

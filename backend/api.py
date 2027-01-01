@@ -71,6 +71,10 @@ async def lifespan(app):
         app.state.pool = pool
         if os.getenv("REPOMIND_NEO4J")=="1" and os.getenv("NEO4J_URI"):
             pool.submit(graph.check_connection)
+        probe = os.getenv("REPOMIND_VERIFY_REPO")
+        if probe and "owner" in app.state.accounts and os.getenv("REPOMIND_CHAT_DATABASE_URL"):
+            from backend import deployment_check
+            pool.submit(deployment_check.run,probe)
         yield
 
 
