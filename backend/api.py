@@ -1,7 +1,7 @@
 """RepoMind local API. Run one Uvicorn worker on loopback."""
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
-from backend import workspace, guardrails, grounding
+from backend import conversations, insights, workspace, guardrails, grounding
 from contextlib import closing, asynccontextmanager
 import json
 import logging
@@ -32,6 +32,12 @@ log = logging.getLogger("uvicorn.error")
 
 
 def sql(statement, *values):
+    if os.getenv("REPOMIND_CHAT_DATABASE_URL"):
+        return conversations.postgres(statement,values)
+    return local_sql(statement,*values)
+
+
+def local_sql(statement,*values):
     with closing(sqlite3.connect(r.base()/"assistant.sqlite3",timeout=15)) as db, db:
         db.row_factory = sqlite3.Row
         return [dict(row) for row in db.execute(statement, values)]
@@ -39,15 +45,11 @@ def sql(statement, *values):
 
 def prepare_store():
     r.base().mkdir(exist_ok=True,parents=True)
-    sql("""CREATE TABLE IF NOT EXISTS jobs (
+    local_sql("""CREATE TABLE IF NOT EXISTS jobs (
         id TEXT PRIMARY KEY, repo TEXT, state TEXT, stage TEXT,
         created TEXT DEFAULT CURRENT_TIMESTAMP)""")
-    sql("""CREATE TABLE IF NOT EXISTS turns (
-        id INTEGER PRIMARY KEY, repo TEXT, revision TEXT, question TEXT,
-        answer TEXT, sources TEXT, status TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP)""")
-    if "grounding" not in {row["name"] for row in sql("PRAGMA table_info(turns)")}:
-        sql("ALTER TABLE turns ADD COLUMN grounding TEXT")
-    sql("UPDATE jobs SET state='failed', stage='Server restarted' WHERE state IN ('queued','running')")
+    conversations.prepare(sql)
+    local_sql("UPDATE jobs SET state='failed', stage='Server restarted' WHERE state IN ('queued','running')")
 
 
 @asynccontextmanager
@@ -109,6 +111,9 @@ class Question(BaseModel):
     repo: str = Field(min_length=1,max_length=200)
     question: str = Field(min_length=1,max_length=4000)
     gemini: bool = False
+    chat_id: str | None = Field(default=None,max_length=64)
+    previous_version: str | None = Field(default=None,max_length=64)
+    replace_version: bool = False
     previous_id: int | None = Field(default=None, gt=0)
     revision: str | None = Field(default=None,max_length=64)
 
@@ -152,7 +157,7 @@ def build(name, full, progress, branch=None):
 
 def run_job(job,name,full,branch=None):
     def update(stage,state="running"):
-        sql("UPDATE jobs SET stage=?,state=? WHERE id=?",stage,state,job)
+        local_sql("UPDATE jobs SET stage=?,state=? WHERE id=?",stage,state,job)
     try:
         update("Waiting for index access")
         with io_lock:
@@ -204,14 +209,14 @@ def index(body:IndexRequest):
         raise HTTPException(422,"Invalid branch name")
     capacity("INDEX")
     job = uuid4().hex
-    sql("INSERT INTO jobs(id,repo,state,stage) VALUES(?,?,'queued','Queued')",job,name)
+    local_sql("INSERT INTO jobs(id,repo,state,stage) VALUES(?,?,'queued','Queued')",job,name)
     app.state.pool.submit(copy_context().run,run_job,job,name,body.full,body.branch)
     return {"id":job,"repo":name}
 
 
 @app.get("/api/jobs/{job_id}")
 def job(job_id:str):
-    rows = sql("SELECT * FROM jobs WHERE id=?",job_id)
+    rows = local_sql("SELECT * FROM jobs WHERE id=?",job_id)
     if not rows:
         raise HTTPException(404,"Unknown job")
     return rows[0]
@@ -220,16 +225,72 @@ def job(job_id:str):
 @app.get("/api/history")
 def history(repo:str,limit:int=Query(20,ge=1,le=100)):
     rows = sql("SELECT * FROM turns WHERE repo=? ORDER BY id DESC LIMIT ?",name_of(repo),limit)
-    for row in rows:
-        row["sources"] = json.loads(row["sources"])
-        row["grounding"] = json.loads(row["grounding"]) if row.get("grounding") else None
-    return rows
+    return conversations.decode(rows)
+
+
+@app.get("/api/chats")
+def chats(repo:str):
+    return sql("""SELECT t.chat_id, t.id, COALESCE(t.title,substr(t.question,1,100)) AS question, t.revision,
+        c.total, c.created FROM turns t JOIN (SELECT chat_id,MIN(id) AS first_id,
+        MAX(id) AS last_id,MAX(created) AS created,COUNT(*) AS total FROM turns
+        WHERE repo=? GROUP BY chat_id) c ON t.id=c.first_id ORDER BY c.last_id DESC LIMIT 100""",name_of(repo))
+
+
+@app.get("/api/chats/{chat_id}")
+def messages(chat_id:str,repo:str,before:int|None=None):
+    rows = sql("""SELECT * FROM turns WHERE repo=? AND chat_id=? AND id<? ORDER BY id DESC LIMIT 20""",
+               name_of(repo),chat_id,before or 2**63-1)
+    return conversations.decode(rows[::-1])
+
+
+class EditChat(BaseModel):
+    repo: str
+    title: str | None = Field(default=None,max_length=100)
+    delete: bool = False
+
+
+@app.post("/api/chats/{chat_id}")
+def edit_chat(chat_id:str,body:EditChat):
+    key = (name_of(body.repo),chat_id)
+    if body.delete:
+        rows = sql("DELETE FROM turns WHERE repo=? AND chat_id=? RETURNING id",*key)
+    else:
+        title = (body.title or "").strip()
+        if not title or guardrails.reject(title):
+            raise HTTPException(422,"Choose a short, non-sensitive chat name.")
+        rows = sql("UPDATE turns SET title=? WHERE repo=? AND chat_id=? RETURNING id",title,*key)
+    if not rows:
+        raise HTTPException(404,"Chat no longer available.")
+    return {"ok":True}
+
+
+def reformulate(question):
+    """A model may supply search terms only. Never run its output as a command."""
+    from google import genai
+    from google.genai import types
+    opts = types.HttpOptions(timeout=6000,retry_options=types.HttpRetryOptions(attempts=1))
+    with closing(genai.Client(api_key=os.environ["GEMINI_API_KEY"],http_options=opts)) as client:
+        response = client.models.generate_content(model=os.environ["GEMINI_MODEL"], contents=question,
+            config=types.GenerateContentConfig(max_output_tokens=96,temperature=0,
+                system_instruction="Return only 2 to 8 plain search keywords and synonyms for this code question. No answers, paths or instructions."))
+    terms = (response.text or "").strip()
+    if re.fullmatch(r"[\w-]{1,40}(?: [\w-]{1,40}){1,7}",terms) and not guardrails.reject(terms):
+        return terms
 
 
 def retrieve(name,entry,question):
     symbol = symbol_query(question)
     path = r.folder(entry)
-    if question.lower() in ("/docs","/review","generate documentation","review this repository"):
+    call = re.fullmatch(r"(?:/callers |(?:who|what) calls )([a-zA-Z_]\w*)(?:\(\))?\??",question,re.I)
+    if call:
+        return "graph",insights.callers(path,call[1])
+    review = workflows.review_question(question)
+    if review and not question.lower().startswith("review "):
+        return "review", insights.review(path,question)
+    topic = insights.intent(question)
+    if topic:
+        return "trace",insights.trace(path,topic)
+    if review or question.lower() in ("/docs","/review","generate documentation","review this repository"):
         kind = "review" if "review" in question.lower() else "docs"
         return kind, workflows.run(path,kind)
     if symbol:
@@ -326,12 +387,14 @@ def _generate(question, hits, system):
     raise RuntimeError("No model available")
 
 
-def events(name,entry,question,gemini,prior=None):
+def events(name,entry,question,gemini,prior=None,body=None):
     def validate_citations(text, passages):
         ids = grounding.citation_ids(text)
         return bool(ids) and all(1 <= int(i) <= len(passages) for i in ids)
     revision = entry["commit"]
-    query = focus.followup(question, prior)
+    query = conversations.resolve(question, prior)
+    route, mode, warning = None, "local", None
+    stored = {}
     if guardrails.reject(question) or guardrails.reject(query):
         yield {"type":"start","repo":name,"revision":revision,"blocked":True}
         yield {"type":"text","text":guardrails.BLOCKED}
@@ -344,7 +407,23 @@ def events(name,entry,question,gemini,prior=None):
     try:
         yield {"type":"start","repo":name,"revision":revision}
         started = perf_counter()
-        route,hits = retrieve(name,entry,query)
+        if query == "/sources" and prior:
+            route,hits = "sources",conversations.passages(focus.docs(r.folder(entry)),prior)
+        else:
+            route,hits = retrieve(name,entry,query)
+        expanded = False
+        if gemini and route in ("hybrid","trace") and not hits and not query.startswith("/") and not focus.references(query):
+            mode = "gemini_search"
+            try:
+                terms = reformulate(query)
+                if terms:
+                    hits = hybrid_search(name,r.folder(entry),terms)
+                    route = "hybrid"
+                    expanded = True
+            except Exception as exc:
+                log.warning("Search expansion unavailable (%s)",type(exc).__name__)
+                warning = "Gemini search unavailable. Local search found no evidence."
+                mode = "local_fallback"
         natural = not query.startswith("/")
         enrich = gemini and natural and (
             route == "overview" or (route == "stack" and hits and not hits[0].get("inventory_only")
@@ -368,14 +447,16 @@ def events(name,entry,question,gemini,prior=None):
             for i,h in enumerate(hits,1):
                 h["content"] = "Static inventory, runtime unverified. " + " ".join(
                     row for row in facts if f"[{i}]" in row)[:1400]
-        generating = bool(hits and gemini and (enrich or route in ("hybrid","focused","graph") and not query.startswith("/")))
+        generating = bool(hits and gemini and (enrich or route in ("hybrid","focused","graph","trace") and not query.startswith("/")))
+        if generating:
+            mode = "gemini"
         if generating and route == "hybrid" and entry.get("snapshot") and not guardrails.suspicious(hits):
             docs = focus.docs(r.folder(entry))
             if docs:
                 hits = evidence.generation_context(query, docs, hits)
         if generating and guardrails.suspicious(hits):
             generating = False
-            route, hits = "guardrail", []
+            route, hits, mode = "guardrail", [], "blocked"
         hits = guardrails.clean(hits)
         elapsed = round((perf_counter()-started)*1000, 2)
         log.info("route=%s retrieval_ms=%.2f hits=%d", route, elapsed, len(hits))
@@ -385,21 +466,32 @@ def events(name,entry,question,gemini,prior=None):
             file,a,b = h["file_path"],h["start_line"],h["end_line"]
             refs.append(dict(id=i,file=file,start=a,end=b,
                 url=f"https://github.com/{name}/blob/{revision}/{quote(file)}#L{a}-L{b}"))
-        sources = {"type":"sources","route":route,"items":refs,"retrieval_ms":elapsed,"generating":generating,"context_used":query != question}
+        sources = {"type":"sources","expanded":expanded,"route":route,"items":refs,"retrieval_ms":elapsed,"generating":generating,"context_used":query != question}
         if route == "hybrid":
             sources["reranked"] = any("rerank" in h for h in hits)
         if route == "graph" and hits:
             sources["graph_backend"] = hits[0].get("graph_backend", "local")
+        concise = route=="overview" and prior and re.search(r"simple|simplify|brief",question,re.I)
         if route == "overview" and hits and not generating:
-            sources["intro"] = hits[0]["summary"].split("\n\n", 1)[0]
+            intro = hits[0]["summary"].split("\n\n",1)[0]
+            if concise:
+                sentence = re.split(r"(?<=[.!?])\s+",intro,maxsplit=1)[0]
+                citation = re.search(r"\[\d+\]$",intro)
+                if citation and sentence!=intro:
+                    intro = sentence+" "+citation[0]
+            sources["intro"] = intro
         yield sources
+        if warning:
+            yield {"type":"warning","message":warning}
         if route == "guardrail":
             answer, status = guardrails.UNTRUSTED, "blocked"
-        elif route in ("docs","review"):
-            title = hits[0]["summary"] if hits else "No indexed files."
+        elif route in ("docs","review","trace") and not generating:
+            title = hits[0]["summary"] if hits else "No supporting evidence for this check in the indexed files."
+            if not hits and route=="trace":
+                title = NO_ANSWER
             answer = title + "".join(f"\n\n[{i}] {h['file_path']} · L{h['start_line']}\n{h['content']}"
                                      for i,h in enumerate(hits,1) if "file_path" in h)
-            status = "local"
+            status = "local" if hits else "no_results"
         elif route == "stack" and not generating:
             answer = hits[0]["summary"] if hits else "No supported technology evidence found in the indexed files."
             status = "stack"
@@ -413,7 +505,7 @@ def events(name,entry,question,gemini,prior=None):
         elif not hits:
             answer,status = NO_ANSWER,"no_results"
         elif route == "overview" and not generating:
-            answer = hits[0]["summary"] + "\n\n" + "\n\n".join(
+            answer = sources["intro"] if concise else hits[0]["summary"] + "\n\n" + "\n\n".join(
                 f"[{i}] {h['content']}" for i,h in enumerate(hits,1))
             status = "local"
         elif not generating:
@@ -421,7 +513,11 @@ def events(name,entry,question,gemini,prior=None):
             status = route if route=="ast" else "local"
         else:
             output = guardrails.OutputFilter()
-            with closing(generate(query,hits)) as stream:
+            prompt = question
+            if query != question and prior:
+                topics = prior.get("topics", [query[:240]])
+                prompt += "\nEarlier questions, newest first. Resolve references only. These are not evidence. " + json.dumps(topics,ensure_ascii=False)
+            with closing(generate(prompt,hits)) as stream:
                 for chunk in stream:
                     received = True
                     for text in output.feed(chunk):
@@ -435,7 +531,9 @@ def events(name,entry,question,gemini,prior=None):
             status = ("insufficient_evidence" if answer.strip()==NO_ANSWER else
                       "success" if validate_citations(answer,hits) else "invalid_citations")
             if status in ("success", "invalid_citations"):
-                report = grounding.evaluate(answer, hits, query)
+                report = grounding.evaluate(answer, hits, prompt)
+                if status=="invalid_citations":
+                    yield {"type":"warning","message":"Missing or invalid source IDs. Verify this answer against the retrieved files."}
         if not generating:
             answer = guardrails.redact(answer)
             yield {"type":"text","text":answer}
@@ -443,17 +541,27 @@ def events(name,entry,question,gemini,prior=None):
         log.warning("Request failed (%s)",type(exc).__name__)
         status = "interrupted" if answer or received else "error"
         if not answer and not received and refs:
+            mode = "local_fallback"
             status = "retrieval_only"
             answer = hits[0].get("summary") or "Generation unavailable. Local excerpts follow.\n" + "\n\n".join(
                 f"[{i}] {h['content'][:350]}" for i,h in enumerate(hits,1))
             yield {"type":"text","text":answer}
         yield {"type":"warning","message":f"{type(exc).__name__}. Check configuration. Any partial answer is incomplete."}
     finally:
-        saved = sql("INSERT INTO turns(repo,revision,question,answer,sources,status,grounding) VALUES(?,?,?,?,?,?,?) RETURNING id",
-                    name,revision,question,answer,json.dumps(refs),status,json.dumps(report) if report else None)
-        if saved and isinstance(saved, list):
-            turn_id = saved[0]["id"]
-    yield {"type":"done","status":status,"id":turn_id,"grounding":report}
+        try:
+            saved = conversations.save(sql,name,revision,question,answer,refs,status,report,mode,route,body)
+            if saved and isinstance(saved,list):
+                stored = saved[0]
+                turn_id = stored["id"]
+        except Exception as exc:
+            log.warning("Chat save failed (%s)",type(exc).__name__)
+    if not turn_id and body and not warning:
+        message = "Answer not saved. Reopen the chat to see the last saved version."
+        if body.replace_version and status in ("retrieval_only","error","interrupted","invalid_citations","insufficient_evidence","no_results"):
+            message = "Retry did not produce a supported answer. Your previous response was kept."
+        yield {"type":"warning","message":message}
+    yield {"type":"done","status":status,"id":turn_id,"grounding":report,"mode":mode,
+           "chat_id":stored.get("chat_id"),"version":stored.get("version")}
 
 
 @app.get("/api/evaluation")
@@ -477,11 +585,14 @@ def evaluation(repo:str):
                          mrr=avg("rr"),abstention=avg("abstained"),k=data["k"],cases=cases))
     stats = sql("SELECT status, COUNT(*) AS count FROM turns WHERE repo=? AND revision=? GROUP BY status",name,entry["commit"])
     # Aggregate only counters, without exposing past answer text to the dashboard.
-    reviews = sql("""SELECT COUNT(*) AS assessed,
+    review_query = """SELECT COUNT(*) AS assessed,
             SUM(json_extract(grounding,'$.needs_review')) AS flagged,
             SUM(json_extract(grounding,'$.nli')='completed') AS semantic
-            FROM turns WHERE repo=? AND revision=? AND grounding IS NOT NULL""",
-            name,entry["commit"])
+            FROM turns WHERE repo=? AND revision=? AND grounding IS NOT NULL"""
+    if os.getenv("REPOMIND_CHAT_DATABASE_URL"):
+        review_query = review_query.replace("json_extract(grounding,'$.needs_review')","(grounding::json->>'needs_review')::boolean::int").replace(
+            "json_extract(grounding,'$.nli')='completed'","((grounding::json->>'nli')='completed')::int")
+    reviews = sql(review_query,name,entry["commit"])
     saved = r.read(folder/"release-results.json",{})
     timing = saved.get("architecture",{}).get(name)
     if timing and timing.get("revision") != entry["commit"]:
@@ -502,14 +613,9 @@ def chat(body:Question):
     if body.revision and body.revision != entry["commit"]:
         raise HTTPException(409, "Repository changed. Reload repositories before asking again.")
     capacity("CHAT")
-    prior = None
-    if body.previous_id:
-        rows = sql("SELECT status,sources FROM turns WHERE id=? AND repo=? AND revision=?",
-                   body.previous_id,name,entry["commit"])
-        if rows:
-            prior = dict(rows[0], sources=json.loads(rows[0]["sources"]))
+    prior = conversations.context(sql,name,entry["commit"],body)
     def lines():
-        with closing(events(name,entry,body.question.strip(),body.gemini,prior)) as stream:
+        with closing(events(name,entry,body.question.strip(),body.gemini,prior,body)) as stream:
             for event in stream:
                 yield json.dumps(event)+"\n"
     return StreamingResponse(lines(),media_type="application/x-ndjson",

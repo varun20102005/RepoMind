@@ -56,11 +56,18 @@ def collect(state):
     docs = focus.docs(path)
     hits = []
     if state["kind"]=="review":
+        from backend import insights
+        from itertools import islice
         for f in state["files"]:
             for line,detail in issues(f,docs[f]["content"],docs):
-                hits.append(dict(file_path=f,start_line=line,end_line=line,content=detail))
+                hits.append(dict(file_path=f,start_line=line,end_line=line,content="Medium · " + detail))
                 if len(hits)>=20:
                     return {"hits":hits}
+        hits.extend(islice(insights.candidates(path),20-len(hits)))
+        if len(hits)<20 and not any(insights.is_test(f) for f in docs):
+            code = next((f for f in docs if f.endswith((".py",".js",".ts",".go",".java")) and docs[f]["content"].strip()),None)
+            if code:
+                hits.append(insights.hit(code,1,"Coverage unknown · No conventional test paths found in this index. Check for external tests and add a regression case for the main behavior."))
     else:
         hits = overview(path)
         out,_ = graph.build(path)
@@ -75,7 +82,7 @@ def summarize(state):
     hits = state["hits"]
     if state["kind"]=="review":
         if not hits:
-            hits = [dict(inventory_only=True,summary="No findings in the supported checks for relative HTML page links, Python syntax, mutable defaults and ignored exceptions. This is a limited static review.")]
+            hits = [dict(inventory_only=True,summary="No findings in the supported checks for relative HTML page links, Python syntax, mutable defaults ignored exceptions, repeated Python bodies, unused import candidates and test paths. This is a limited static review.")]
         else:
             hits[0]["summary"] = "Static review · up to 20 findings. Check unindexed paths against the deployed site."
     elif hits:
@@ -107,3 +114,11 @@ def run(path,kind):
     for step in (plan,collect,summarize):
         state.update(step(state))
     return state["hits"]
+
+
+def review_question(question):
+    return bool(re.fullmatch(
+        r"(?:is (?:this|the) (?:project|repo|repository|app) over[ -]?engineered|"
+        r"(?:which|what) code is (?:unnecessary|duplicated|unused)|"
+        r"what improvements (?:would you suggest|can i make)|review (?:this|my|the) (?:code|project|repo))",
+        question.strip(" ?.!"),re.I))

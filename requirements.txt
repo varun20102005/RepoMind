@@ -19,3 +19,4 @@ tree-sitter-go==0.25.0
 tree-sitter-java==0.23.5
 tree-sitter-rust==0.24.2
 onnxruntime>=1.18,<2
+psycopg[binary]>=3.2,<4

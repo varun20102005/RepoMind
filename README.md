@@ -111,7 +111,31 @@ Open http://127.0.0.1:5174/ for Vite. Use **Index or refresh** with a public Git
 
 ## Question routing and evidence
 
-React sends questions to FastAPI. The backend chooses the retrieval method, includes a snapshot revision in source links and saves the turn in SQLite. The history view retains prior results, including old failures. Ask again to generate a new answer.
+### Conversations
+
+Use **New chat** for a fresh topic. History groups messages into conversations per account and repository. Open, rename or delete a chat from History. Older SQLite turns remain available as separate chats. Opening an older revision shows the saved answer. Asking about a new revision starts a separate thread. The view lists the 100 most recent conversations and loads 20 messages at a time.
+
+Follow-ups can use up to four short question excerpts from the last twelve turns and the preceding supported source paths. The server checks the account, repository, revision and current turn version. A stale browser tab must reopen the chat. **Retry with Gemini** and **Retry locally** replace the latest answer when successful. A failed retry keeps the saved response.
+
+```mermaid
+flowchart TD
+    A[Question and chat version] --> B{Current snapshot and chat?}
+    B -->|Stale| C[Reopen chat]
+    B -->|Current| D[Resolve topic and retrieve sources]
+    D --> E{Evidence available?}
+    E -->|Yes| F[Local excerpts or cited Gemini answer]
+    E -->|Eligible Gemini miss| G[Ask for search terms once]
+    G --> H{Search finds code?}
+    H -->|Yes| F
+    H -->|No| I[Report insufficient evidence]
+    E -->|Local miss| I
+    F --> J[Save or replace one turn]
+    I --> J
+```
+
+SQLite is the default. To persist conversations separately from the index, configure the server secret `REPOMIND_CHAT_DATABASE_URL` with a PostgreSQL connection URI. Use a dedicated database with permission to create schemas and encrypted connections for hosted deployments. The app creates one schema per workspace. Restart after configuration. Switching stores does not copy existing conversations. Keep the same workspace names and database across restarts. Index files and jobs still require local storage. A lost index must be rebuilt before reopening chats for that repository in the UI.
+
+### Examples
 
 | Try | What to expect |
 |---|---|
@@ -119,20 +143,24 @@ React sends questions to FastAPI. The backend chooses the retrieval method, incl
 | /stack or /overview | Local inventory or file map. A package in a manifest does not prove runtime use. |
 | /file solution.html | Copyable indexed text with recognized credentials masked. Choose a path for duplicate names. Use ./ for a root file. |
 | What does solution.html do? | Named-file retrieval ahead of vector search. HTML headings and link text are available locally. |
-| What images does it use? | The previous successful single-file turn supplies a path within the same repository and revision. New question clears context. |
+| What images does it use? | The previous successful single-file turn supplies a path within the same repository and revision. New chat clears context. |
 | /def Command.parse_args | Python AST definition lookup on Click. |
 | /deps src/click/core.py or /impact src/click/core.py | Outgoing or reverse import/link traversal, up to two hops and 20 edges. |
+| /callers save | Possible Python calls named save. Aliases and runtime binding remain unverified. |
+| How does the backend work? | Framework evidence and related imports where supported. |
+| Which code is unnecessary? | Python import and duplicate body candidates for manual review. |
+| Show me the exact files responsible. | Reopen cited lines from the preceding supported answer. |
 | /docs or /review | Downloadable repository guide or limited static review for Python syntax, mutable defaults, ignored exceptions and unresolved relative HTML page links. |
 
-In local mode answers are extracts and static findings. Gemini mode may send the question and selected repository evidence to Google, with possible API charges. Use only material you can share. Configure GEMINI_API_KEY and GEMINI_MODEL in the root .env with optional GEMINI_FALLBACK_MODEL. Never put keys in VITE_ variables. Explicit commands, simple file and language lookups, definitions and missing-evidence findings stay local. Natural overview, supported stack, focused-file, graph and hybrid questions can stream grounded answers. The UI indicates the actual response path. Citation validation checks IDs, not whether every factual claim is supported.
+In local mode answers are extracts and static findings. Gemini mode may send the question, bounded follow-up context and selected repository evidence to Google, with possible API charges. Use only material you can share. Configure GEMINI_API_KEY and GEMINI_MODEL in the root .env with optional GEMINI_FALLBACK_MODEL. Never put keys in VITE_ variables. Explicit commands, simple file and language lookups, definitions and deterministic reviews stay local. On an eligible natural-language miss, Gemini can propose search terms once. No answer is generated without evidence. Natural overview, supported stack, focused-file, graph and hybrid questions can stream grounded answers. The UI indicates the actual response path. Citation validation checks IDs, not whether every factual claim is supported.
 
-The detector scans common JS/TS import patterns, Python AST imports, package.json, requirements.txt and pyproject.toml. The dependency graph is static and can miss aliases or dynamic imports. The guide and review use a bounded plan, collect and summarize pipeline. These checks do not execute the target project.
+The detector scans common JS/TS import patterns, Python AST imports, package.json, requirements.txt and pyproject.toml. The dependency graph is static and can miss aliases or dynamic imports. The guide and review use a bounded plan, collect and summarize pipeline. These checks do not execute the target project. Review findings are suggestions only. Dynamic imports, intentional side effects, framework registration and external tests may be missed. No automatic changes are applied. Neo4j reads compare file and edge data to the indexed import graph and fall back locally on mismatch. Python call candidates are computed locally.
 
 ## Step 35 · AI guardrails
 
 The local chat service and Gemini CLI use backend/guardrails.py. Restart FastAPI and check that /api/health returns `guardrails` set to true. Refresh your browser. The API sends a blocked status when it rejects a question. The React interface replaces that question with “Question withheld” once the server responds.
 
-- **Input.** Patterns catch common attempts to override instructions or extract hidden prompts, plus recognizable pasted credentials. A rejected chat question skips retrieval, Gemini and SQLite insertion. Questions about implementing password protection remain supported.
+- **Input.** Patterns catch common attempts to override instructions or extract hidden prompts, plus recognizable pasted credentials. A rejected chat question skips retrieval, Gemini and chat storage. Questions about implementing password protection remain supported.
 - **Evidence.** Retrieved documents are data. If a passage selected for generation matches instruction patterns, the entire Gemini request is skipped. The user can inspect the original locally. Recognized credentials are masked in copied evidence, preserving the index. Local chat excerpts, generated output and fallback text also receive filtering.
 - **Output.** Each complete generated line is checked before display. This keeps a credential split across consecutive network chunks on one line together. A private-key header suppresses the rest of that generated response. A long paragraph may delay visible text until the final chunk. Step 36 adds a separate wording check after streaming.
 - **Limits.** These English rules can miss paraphrases, obfuscation, partial keys and unknown credential formats. They may also flag harmless examples. Only use authorized repositories. Source explorer, stored snapshots and earlier history retain original contents. The browser sends input to the local backend before checking it. Do not paste real secrets. If a credential was exposed, revoke or rotate it at the provider.
@@ -328,7 +356,7 @@ flowchart TD
 2. **Candidate retrieval.** BM25 indexes full identifiers and their components. For example, `parse_args` contributes `parse_args`, `parse`, and `args`. Qdrant uses cosine similarity. Each retriever supplies up to 20 candidates.
 3. **Rank fusion.** Reciprocal Rank Fusion (RRF) adds `1 / (60 + rank)` for each list containing a chunk. This lets the two rankings contribute without treating BM25 and cosine scores as interchangeable.
 4. **Relevance and diversity.** The hybrid path keeps candidates that meet the experimental 0.35 cosine threshold or contain an explicit code identifier from the question. Maximal Marginal Relevance (MMR) selects up to five passages, weighting relevance at 0.8 and penalizing redundant content.
-5. **Generation.** The assistant skips Gemini when no passages qualify. It makes one attempt per configured model and can switch models after an eligible failure before any text appears. Once streaming begins, an interrupted answer is marked incomplete. If both models are unavailable, the CLI can still display local evidence.
+5. **Generation.** The CLI skips Gemini when no passages qualify. It makes one attempt per configured model and can switch models after an eligible failure before any text appears. Once streaming begins, an interrupted answer is marked incomplete. If both models are unavailable, the CLI can still display local evidence.
 
 The citation checker verifies that numbered references identify retrieved passages. It cannot establish whether a passage supports every claim. Review the linked evidence before relying on an answer.
 

@@ -39,7 +39,10 @@ def dependencies(file, source, modules):
 
 @lru_cache(maxsize=3)
 def build(path):
-    files = docs(path)
+    return adjacency_for(docs(path))
+
+
+def adjacency_for(files):
     modules = {}
     for f in files:
         if f.endswith(".py"):
@@ -105,7 +108,7 @@ def read_snapshot(repo, revision, files, root):
                     return None
                 out[src][dest] = line
                 incoming[dest][src] = line
-    if root in seen and seen == files.keys():
+    if root in seen and seen == files.keys() and out == adjacency_for(files)[0]:
         return out, incoming
     return None
 

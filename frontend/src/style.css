@@ -587,3 +587,9 @@ summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 14
 .evidenceCheck[open] { border-left: 4px solid var(--accent); }
 .evidenceCheck p, .evidenceCheck li div { color: var(--muted); }
 .evidenceCheck li + li { margin-top: 10px; }
+
+.chatRow {display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem}
+.chatRow .history {flex:1 1 16rem; min-width:0; overflow-wrap:anywhere}
+.past {border-bottom:1px solid var(--line); padding:1rem 0; margin:0 0 2rem}
+.past a {display:inline-block; color:var(--accent); margin-right:1rem; overflow-wrap:anywhere; max-width:100%}
+.response h2 {scroll-margin-top:1.5rem}

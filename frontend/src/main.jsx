@@ -188,10 +188,18 @@ function Evaluation({ repo, revision }) {
   </div>;
 }
 
+const modeText = {
+  gemini: "Gemini", local: "Local", local_fallback: "Local fallback · Gemini unavailable",
+  gemini_search: "Gemini search · no evidence", blocked: "Blocked"
+};
+
 function App() {
   const [repos, R] = state({}),
     [repo, S] = state(""),
     [history, H] = state([]),
+    [earlier, setEarlier] = state([]),
+    [more, setMore] = state(false),
+    [tip, setTip] = state(null),
     [view, V] = state("ask"),
     [turn, T] = state(null),
     [input, I] = state(""),
@@ -221,6 +229,9 @@ function App() {
     E("");
   };
   function reset() {
+    setEarlier([]);
+    setTip(null);
+    setMore(false);
     T(null);
     I("");
     navigate("ask");
@@ -255,7 +266,7 @@ function App() {
     if (!repo) return;
     const id = ++seq.current;
     try {
-      const rows = await get("history?" + url(repo));
+      const rows = await get("chats?" + url(repo));
       if (seq.current === id) H(rows);
     } catch (e) {
       if (seq.current === id) E(e.message);
@@ -321,7 +332,7 @@ function App() {
       A(false);
     }
   }
-  async function ask(value = input, useCloud = cloud) {
+  async function ask(value = input, useCloud = cloud, retry = false) {
     if (!value.trim() || !repo || busy) return;
     const question = value.trim(),
       started = performance.now(),
@@ -329,20 +340,35 @@ function App() {
     control.current = abort;
     B(true);
     E("");
-    I("");
-    let first = null;
+    if (!retry) I("");
+    const active = tip?.revision === info.commit ? tip : null;
+    if (active && active.question === question && useCloud !== (active.mode === "gemini")) {
+      retry = true;
+    }
+    if (!active) {
+      setEarlier([]);
+      setMore(false);
+    } else if (!retry) {
+      setEarlier((items) => [...items, active]);
+    }
+    let first = null, answer = "", saved = {question, answer, sources: [], revision: info.commit};
     T({ question, answer: "", sources: [], status: "Searching…" });
-    const update = (data) => T((old) => ({ ...old, ...data }));
+    const update = (data) => {
+      saved = { ...saved, ...data };
+      T(saved);
+    };
     try {
       const res = await sendQuestion(repo, question, useCloud, abort.signal, {
-        revision: info.commit, previous_id: turn?.id || null,
+        revision: info.commit, previous_id: active?.id || null,
+        chat_id: active?.chat_id || null, previous_version: active?.version || null,
+        replace_version: retry,
       });
       await consume(res.body, (e) => {
         if (e.type === "start") update({ revision: e.revision, ...(e.blocked ? {question: "Question withheld"} : {}) });
         if (e.type === "sources")
           update({
             sources: e.items, generating: e.generating, contextUsed: e.context_used,
-            route: e.route,
+            route: e.route, expanded: e.expanded,
             reranked: e.reranked,
             graphBackend: e.graph_backend,
             retrieval: e.retrieval_ms,
@@ -351,23 +377,23 @@ function App() {
           });
         if (e.type === "text") {
           first ??= performance.now() - started;
-          T((old) => ({
-            ...old,
-            answer: old.answer + e.text,
-            status: "Streaming…",
-            first,
-          }));
+          answer += e.text;
+          update({answer, status: "Streaming…", first});
         }
         if (e.type === "warning") update({ warning: e.message });
-        if (e.type === "done")
-          update({ id:e.id, grounding:e.grounding, status: e.status, elapsed: performance.now() - started });
+        if (e.type === "done") {
+          update({ ...e, elapsed: performance.now() - started });
+          if (e.id) setTip(saved);
+        }
       });
     } catch (e) {
-      update({
-        status: "interrupted",
-        warning: abort.signal.aborted ? "Stopped in browser." : e.message,
-      });
+      update({status: "interrupted", warning: abort.signal.aborted ? "Stopped in browser." : e.message});
     } finally {
+      if (!saved.id && active) {
+        if (!retry) setEarlier((items) => items.slice(0,-1));
+        T(active);
+        E(saved.warning || "Question was not saved.");
+      }
       B(false);
       recent();
     }
@@ -391,10 +417,38 @@ function App() {
   const visible = files.filter((p) =>
     p.toLowerCase().includes(filter.toLowerCase()),
   );
-  const showHistory = (h) => {
-    T(h);
-    navigate("ask");
-  };
+  async function showHistory(h, before) {
+    B(true);
+    try {
+      const rows = await get("chats/" + h.chat_id + "?" + url(repo, before ? {before} : {}));
+      setMore(rows.length === 20);
+      if (before) return setEarlier((items) => [...rows, ...items]);
+      if (!rows.length) throw Error("Chat no longer available.");
+      const last = rows.pop();
+      last.generating = last.mode === "gemini";
+      setEarlier(rows);
+      T(last);
+      setTip(last);
+      I("");
+      navigate("ask");
+    } catch (e) { E(e.message); }
+    finally { B(false); }
+  }
+  async function editChat(h, remove) {
+    const title = remove ? null : window.prompt("Chat name", h.question)?.trim();
+    if (remove ? !window.confirm("Delete this entire chat?") : !title) return;
+    B(true);
+    try {
+      await get("chats/" + h.chat_id, {repo, title, delete: remove});
+      if (remove && tip?.chat_id === h.chat_id) reset();
+      await recent();
+    } catch (e) { E(e.message); }
+    finally { B(false); }
+  }
+  const current = ref();
+  effect(() => {
+    if (turn) current.current?.scrollIntoView({block:"start"});
+  }, [turn?.id, turn?.question, view]);
   return (
     <div className={"app " + (dark ? "dark " : "") + (open ? "open" : "")}>
       {open && (
@@ -418,7 +472,7 @@ function App() {
         </div>
         <button disabled={busy || !repo} className="new" onClick={reset}>
           <Plus />
-          New question
+          New chat
         </button>
         <label className="cap" htmlFor="repo">
           Repository
@@ -455,14 +509,14 @@ function App() {
             {text}
           </button>
         ))}
-        <div className="cap">Recent questions</div>
+        <div className="cap">Recent chats</div>
         <div className="recent">
           {history.slice(0, 8).map((h) => (
             <button disabled={busy} key={h.id} title={h.question} onClick={() => showHistory(h)}>
               <span>{h.question}</span>
             </button>
           ))}
-          {!history.length && <small>Questions will appear here.</small>}
+          {!history.length && <small>Chats will appear here.</small>}
         </div>
         <div className="health">
           <i className={connected ? "on" : ""} />
@@ -575,23 +629,28 @@ function App() {
             </div>
           ) : view === "history" ? (
             <div className="page">
-              <h1>Recent questions</h1>
-              <p>Last 20 questions for {repo}. A follow-up can refer to the file in the selected answer.</p>
+              <h1>Recent chats</h1>
+              <p>Recent conversations for {repo}. Open a chat to continue it.</p>
               {!history.length && <button className="history" onClick={reset}>Ask your first question <ArrowUpRight /></button>}
               {history.map((h) => (
-                <button
+                <div key={h.id} className="chatRow">
+                <button disabled={busy}
                   className="history"
-                  key={h.id}
                   onClick={() => showHistory(h)}
                 >
                   <span>
                     {h.question}
                     <small>
-                      {h.created} UTC · {h.status}
+                      {h.total} {h.total === 1 ? "question" : "questions"} · {h.revision.slice(0,8)}
                     </small>
                   </span>
                   <ChevronRight />
                 </button>
+                <div className="actions">
+                  <button disabled={busy} onClick={() => editChat(h,false)}>Rename</button>
+                  <button disabled={busy} onClick={() => editChat(h,true)}>Delete</button>
+                </div>
+                </div>
               ))}
             </div>
           ) : !turn ? (
@@ -624,7 +683,14 @@ function App() {
             </div>
           ) : (
             <div className="page response">
-              <h2>{turn.question}</h2>
+              {more && earlier.length > 0 && <button disabled={busy} onClick={() => showHistory(tip,earlier[0].id)}>Load earlier messages</button>}
+              {earlier.map((row) => <article className="past" key={row.id}>
+                <h2>{row.question}</h2>
+                <small>{modeText[row.mode] || "Saved answer"} · {row.status}</small>
+                <pre className="plain">{row.answer}</pre>
+                {row.sources.map((s) => <a href={s.url} key={s.id} target="_blank" rel="noreferrer">[{s.id}] {s.file} L{s.start}–{s.end} </a>)}
+              </article>)}
+              <h2 ref={current}>{turn.question}</h2>
               <div className="stats">
                 <img src="/mark.svg" /> RepoMind ·{" "}
                 {!isOverview && !isStack && (turn.route || turn.revision?.slice(0, 8))}{" "}
@@ -635,8 +701,9 @@ function App() {
                 </span>
               </div>
               {turn.revision && turn.revision !== info.commit && <small>Saved answer from an older snapshot · {turn.revision.slice(0, 8)}</small>}
-              {turn.contextUsed && <small>Used the previous file as context.</small>}
-              {turn.generating != null && <small> · {turn.generating ? "Gemini requested" : "Answered locally"}</small>}
+              {turn.contextUsed && <small>Used chat context.</small>}
+              {turn.expanded && <small> · Expanded search</small>}
+              {turn.mode ? <small> · {modeText[turn.mode]}</small> : turn.generating != null && <small> · {turn.generating ? "Gemini requested" : "Answered locally"}</small>}
               {["/docs", "/review"].includes(turn.question) && turn.status === "local" && (
                 <button onClick={() => {
                   const url = URL.createObjectURL(new Blob([turn.answer], {type:"text/plain"}));
@@ -679,10 +746,10 @@ function App() {
                 </div>
               ) : ["no_results", "insufficient_evidence"].includes(turn.status) ? (
                 <div className="recovery">
-                  <strong>No supporting passages in {repo.split("/")[1]}</strong>
-                  <p>Try a filename, function name, or a phrase from the code.</p>
+                  <strong>{turn.route === "review" ? "No matching review findings" : "No supporting passages in " + repo.split("/")[1]}</strong>
+                  <p>{turn.route === "review" ? "These checks cover a limited set of patterns. Other issues may still exist." : "Try a filename, function name, or a phrase from the code."}</p>
                   <div className="actions">
-                    <button onClick={() => ask(turn.question, false)} disabled={busy}>Retry locally</button>
+
                     <button onClick={() => ask("/overview", false)} disabled={busy}><BookOpen />View overview</button>
                     <button onClick={() => browseFiles()} disabled={busy}><FileCode2 />Browse files</button>
                     <button onClick={() => { I(turn.question); textarea.current.focus(); }}>Edit question</button>
@@ -691,15 +758,22 @@ function App() {
               ) : isOverview && introduction ? (
                 <div className="overview">
                   <p>{introduction}</p>
-                  <details>
+                  {turn.answer.length > introduction.length && <details>
                     <summary>File map and references</summary>
                     <pre className="plain">{turn.answer.slice(introduction.length).trim()}</pre>
-                  </details>
+                  </details>}
                 </div>
               ) : ["ast", "local", "retrieval_only"].includes(turn.status) ? (
                 <pre className="plain">{turn.answer}</pre>
               ) : (
                 <Markdown {...md}>{turn.answer}</Markdown>
+              )}
+              {turn.id && turn.revision === info.commit && !turn.question.startsWith("/") && !["review","file","ast","sources"].includes(turn.route) && (
+                <div className="actions">
+                  <button disabled={busy} onClick={() => ask(turn.question,false,true)}>Retry locally</button>
+                  <button disabled={busy} onClick={() => ask(turn.question,true,true)}>Retry with Gemini</button>
+                  <small>Replaces this answer. Gemini can receive your question, context and code. Charges may apply.</small>
+                </div>
               )}
               <EvidenceCheck report={turn.grounding} />
               {turn.elapsed != null && (
@@ -787,8 +861,8 @@ function App() {
             </div>
             <small>
               {cloud
-                ? "Gemini may receive your question and source excerpts. Exact lookups stay local. API charges may apply."
-                : "Local search stays on this device. Click Local search to enable Gemini."}
+                ? "Gemini may receive your question, recent topics and source excerpts. Exact lookups stay local. API charges may apply."
+                : "Local search uses the RepoMind server. Click Local search to enable Gemini."}
             </small>
           </footer>
         )}
