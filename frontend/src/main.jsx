@@ -123,7 +123,7 @@ const statusText = {
   no_results: "No matching evidence",
   retrieval_only: "Generation failed · local evidence",
   local: "Local excerpts",
-  ast: "Python definitions",
+  ast: "Code definitions",
   file: "Indexed source",
   file_missing: "File not found",
   file_choices: "Choose a file",
@@ -343,6 +343,7 @@ function App() {
           update({
             sources: e.items, generating: e.generating, contextUsed: e.context_used,
             route: e.route,
+            reranked: e.reranked,
             graphBackend: e.graph_backend,
             retrieval: e.retrieval_ms,
             intro: e.intro,
@@ -627,6 +628,7 @@ function App() {
               <div className="stats">
                 <img src="/mark.svg" /> RepoMind ·{" "}
                 {!isOverview && !isStack && (turn.route || turn.revision?.slice(0, 8))}{" "}
+                {turn.reranked && <span>Cross-encoder · </span>}
                 {turn.graphBackend && <span>({turn.graphBackend}) </span>}
                 <span role="status">
                   {turn.grounding?.needs_review ? "Check the cited evidence" : isStack ? "Technology stack" : isOverview ? "Repository overview" : statusText[turn.status] || turn.status}

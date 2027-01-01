@@ -35,7 +35,7 @@ class WorkspaceAuth:
 
     async def __call__(self, scope, receive, send):
         if (scope["type"] != "http" or not self.app_state(scope)
-                or (scope["method"] == "GET" and scope["path"] == "/readyz")):
+                or (scope["method"] == "GET" and scope["path"] in ("/readyz", "/demo"))):
             return await self.app(scope,receive,send)
         users = self.app_state(scope)
         user, key = "", ""

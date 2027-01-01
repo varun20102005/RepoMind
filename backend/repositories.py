@@ -235,6 +235,8 @@ def definitions(docs, symbol):
                 skipped += 1
     if skipped:
         print("Unparsed Python files:",skipped)
+    from backend.syntax import lookup
+    found.extend(lookup(docs, symbol))
     return found
 
 

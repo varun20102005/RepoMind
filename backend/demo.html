@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RepoMind · Explore the code</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1110px;padding:28px;background:#f5f6f9;color:#162437;font:16px/1.55 system-ui,sans-serif}
+nav,header,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}nav{padding-bottom:22px;border-bottom:1px solid #dbe1e9}nav strong{font-size:21px;letter-spacing:-.7px}i{background:#155d52;color:white;padding:5px 8px;border-radius:9px;font:700 16px monospace;margin-right:8px}a{color:#106355;text-decoration:none;font-weight:600}a:hover{text-decoration:underline}
+h1{font-size:clamp(30px,4vw,45px);letter-spacing:-1.6px;line-height:1.15;margin:13px 0}header{padding:30px 0 20px}small,label{font-weight:650;letter-spacing:1px;font-size:12px;text-transform:uppercase;color:#536777}p{color:#506071;margin:10px 0}select{width:100%;font:inherit;font-weight:600;background:white;padding:16px;border:1px solid #8da7a6;border-radius:12px;margin:7px 0 22px;color:#172c39}
+main{display:grid;grid-template-columns:minmax(310px,37%) minmax(0,1fr);gap:18px}aside,article{border:1px solid #dce2e9;border-radius:14px;overflow:hidden;background:white}.bar{padding:17px}button{display:flex;align-items:center;gap:12px;border:0;border-top:1px solid #e8ecf1;background:white;color:#35495f;width:100%;padding:15px;text-align:left;font:14px monospace;cursor:pointer}button[aria-pressed=true],button:hover{background:#e1f4ee;color:#124c43}button b{font:600 12px system-ui;width:19px}button span{margin-left:auto;font-size:12px}
+article{background:#112134;color:#eaf2fc;display:flex;flex-direction:column}article small{color:#a4dbca}pre{padding:15px 22px;overflow:auto;font:14px/2 monospace;flex:1;margin:0;border-top:1px solid #304158}pre span{color:#829db6;margin-right:20px;user-select:none}footer{padding:19px 22px;background:#192e45;overflow-wrap:anywhere}footer div{font:16px monospace;margin-top:5px}details{margin:23px 0;font-size:14px}summary{cursor:pointer;font-weight:600}
+@media(max-width:770px){body{padding:16px}main{grid-template-columns:1fr}article{grid-row:1}pre{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px}header{padding:20px 0 12px}select{font-size:15px;white-space:normal}button{padding:12px}}
+</style>
+<nav><strong><i>&lt;/&gt;</i>RepoMind</strong><a href="https://github.com/varun20102005/RepoMind">View on GitHub ↗</a></nav>
+<header><div><small>Read-only demo · Sample storefront</small><h1>Find the code behind a feature</h1>
+<p>Choose a question, then inspect the ranked files and the definition behind each result.</p></div></header>
+<label for="question">Example question</label><select id="question"></select>
+<main><aside><div class="bar"><small>Ranked files</small><small>Score</small></div><div id="files"></div></aside>
+<article><div class="bar"><strong id="path"></strong><small id="lines"></small></div><pre id="code"></pre><footer><small id="parser"></small><div id="symbol"></div></footer></article></main>
+<details open><summary>How these results were produced</summary>
+<p>RepoMind scored six example files against each question using the MS MARCO MiniLM cross-encoder. Higher scores indicate a closer match. The scores are model outputs, not percentages. Tree-sitter and Python’s AST parser located each definition.</p>
+<p>This page uses precomputed results. Your selections stay in the browser. Repository indexing, private history and Gemini calls require <a href="/">workspace access</a>.</p></details>
+<script>
+const data=/*DATA*/{"files": [{"path": "checkout/retry.ts", "code": "export function retryPayment(attempt: number) {\n  return attempt \u003c 3;\n}", "symbol": "retryPayment", "start": 1, "end": 3}, {"path": "shipping/fees.go", "code": "package shipping\n\nfunc ShippingFee(total int) int {\n    if total >= 50 { return 0 }\n    return 5\n}", "symbol": "ShippingFee", "start": 3, "end": 6}, {"path": "users/Email.java", "code": "class Email {\n    String normalizeEmail(String value) {\n        return value.trim().toLowerCase(java.util.Locale.ROOT);\n    }\n}", "symbol": "Email.normalizeEmail", "start": 2, "end": 4}, {"path": "cart/count.js", "code": "export const countItems = items =>\n  items.reduce((sum, item) => sum + item.quantity, 0);", "symbol": "countItems", "start": 1, "end": 2}, {"path": "offers/coupon.rs", "code": "pub fn coupon_expired(now: u64, expires: u64) -> bool {\n    now >= expires\n}", "symbol": "coupon_expired", "start": 1, "end": 3}, {"path": "billing/receipt.py", "code": "def receipt_number(order_id):\n    return f\"INV-{order_id:06d}\"", "symbol": "receipt_number", "start": 1, "end": 2}], "results": [{"question": "How many times can a failed payment retry?", "scores": [-6.325628280639648, -11.400510787963867, -11.428648948669434, -11.43610954284668, -11.427287101745605, -11.42462158203125]}, {"question": "Where is the shipping fee calculated?", "scores": [-11.36076831817627, 0.9224807620048523, -11.409893035888672, -10.624969482421875, -11.442384719848633, -11.301412582397461]}, {"question": "How is the email address normalized?", "scores": [-11.465323448181152, -11.466115951538086, 1.6322683095932007, -11.219254493713379, -11.461644172668457, -11.302844047546387]}, {"question": "How does the cart count items?", "scores": [-11.44485855102539, -11.249979972839355, -11.463788032531738, 6.910067081451416, -11.498882293701172, -11.449407577514648]}, {"question": "When is a coupon expired?", "scores": [-11.369635581970215, -11.455677032470703, -11.43033504486084, -11.410551071166992, 3.157825231552124, -11.249503135681152]}, {"question": "How is the receipt number formatted?", "scores": [-10.998799324035645, -10.906394958496094, -11.278284072875977, -10.13784408569336, -10.986534118652344, -0.8565979599952698]}]}/*DATA*/;
+const el=id=>document.getElementById(id);
+data.results.forEach((r,j)=>el('question').add(new Option(r.question,j)));
+function selectFile(i){
+ const f=data.files[i];
+ el('path').textContent=f.path;
+ el('lines').textContent='Lines '+f.start+'–'+f.end;
+ el('symbol').textContent=f.symbol;
+ el('parser').textContent=(f.path.endsWith('.py')?'Python AST':'Tree-sitter')+' · Definition';
+ el('code').replaceChildren();
+ f.code.split('\n').forEach((s,k)=>{
+   const n=document.createElement('span');n.textContent=k+1;el('code').append(n,s+'\n');
+ });
+ document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.value)===i)));
+}
+function rank(){
+ const scores=data.results[el('question').selectedIndex].scores;
+ const order=scores.map((_,i)=>i).sort((a,b)=>scores[b]-scores[a]);
+ el('files').replaceChildren();
+ order.forEach((i,j)=>{
+  const b=document.createElement('button'), n=document.createElement('b'), score=document.createElement('span');
+  n.textContent=j+1;score.textContent=scores[i].toFixed(2);b.value=i;
+  b.append(n,data.files[i].path,score);b.onclick=()=>selectFile(i);el('files').append(b);
+ });
+ selectFile(order[0]);
+}
+el('question').onchange=rank;rank();
+</script></html>

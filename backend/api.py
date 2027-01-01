@@ -24,7 +24,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend import repositories as r, stack, focus, graph, workflows
 from backend.hybrid import symbol_query
-from backend import evidence
+from backend import evidence, ranking
 from backend.generator import SYSTEM, NO_ANSWER, build_prompt
 
 log = logging.getLogger("uvicorn.error")
@@ -171,6 +171,15 @@ def home():
     return FileResponse(Path(__file__).with_name("console.html"))
 
 
+@app.get("/demo", include_in_schema=False)
+def public_demo():
+    # Deliberately independent of all workspace state and runtime credentials.
+    return FileResponse(Path(__file__).with_name("demo.html"), headers={
+        "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+    })
+
+
 @app.get("/readyz", include_in_schema=False)
 def ready():
     return {"ready": True}
@@ -178,7 +187,7 @@ def ready():
 
 @app.get("/api/health")
 def health():
-    return {"status":"ok","indexed":len(r.registry()["repos"]),"overview":True,"file_lookup":True,"stack":True,"routing_version":2,"branches":True,"evaluation":True,"workflows":True,"guardrails":True,"grounding":True,"nli":bool(os.getenv("REPOMIND_NLI_MODEL","").strip()),"neo4j_configured":os.getenv("REPOMIND_NEO4J")=="1" and bool(os.getenv("NEO4J_PASSWORD")),"release":38,"workspace":workspace.current.get()}
+    return {"status":"ok","indexed":len(r.registry()["repos"]),"overview":True,"file_lookup":True,"stack":True,"routing_version":2,"branches":True,"evaluation":True,"workflows":True,"guardrails":True,"grounding":True,"nli":bool(os.getenv("REPOMIND_NLI_MODEL","").strip()),"neo4j_configured":os.getenv("REPOMIND_NEO4J")=="1" and bool(os.getenv("NEO4J_PASSWORD")),"rerank_enabled":ranking.enabled(),"release":39,"workspace":workspace.current.get()}
 
 
 @app.get("/api/repos")
@@ -364,6 +373,8 @@ def events(name,entry,question,gemini,prior=None):
             refs.append(dict(id=i,file=file,start=a,end=b,
                 url=f"https://github.com/{name}/blob/{revision}/{quote(file)}#L{a}-L{b}"))
         sources = {"type":"sources","route":route,"items":refs,"retrieval_ms":elapsed,"generating":generating,"context_used":query != question}
+        if route == "hybrid":
+            sources["reranked"] = any("rerank" in h for h in hits)
         if route == "graph" and hits:
             sources["graph_backend"] = hits[0].get("graph_backend", "local")
         if route == "overview" and hits and not generating:

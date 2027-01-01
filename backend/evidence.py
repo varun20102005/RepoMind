@@ -89,6 +89,18 @@ def supplement(question, docs, hits):
     name = symbol(question)
     extra = source(docs, name) if name else None
     if not extra:
+        from backend.syntax import lookup
+        # Resolve a single explicit symbol before considering prose matches.
+        terms = identifiers(question)
+        target = name or (next(iter(terms)) if len(terms) == 1 else None)
+        if target:
+            match = min(lookup(docs, target), key=lambda row: (
+                row[1].endswith(".d.ts"), "test" in row[1], row[1], row[2]), default=None)
+            if match and not match[1].endswith(".d.ts") and not re.search(r"(^|/)(tests?[/\.]|__tests__/)", match[1]):
+                name, path, start, end = match
+                lines = docs[path]["content"].splitlines()
+                extra = _window(path, lines, start-1, 1, min(60, end-start))
+    if not extra:
         extra = named_passage(question, docs)
         if extra:
             # Preserve the original ranks after promoting the matching source.

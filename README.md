@@ -1,10 +1,20 @@
 # RepoMind
 
-**Search a codebase, locate Python definitions, and ask questions with file and line references.**
+**Search a codebase, locate multilingual definitions, and ask questions with file and line references.**
 
 RepoMind is a local multi-repository web and command-line assistant that combines syntax-aware lookup with hybrid retrieval-augmented generation (RAG). It uses Python's abstract syntax tree (AST) for exact definition queries, BM25 for identifiers, and vector search for questions phrased in everyday language. You can inspect the evidence locally or stream an explanation from Gemini.
 
-The current end-to-end demo uses [pallets/click](https://github.com/pallets/click), the Python library for building command-line interfaces.
+[Explore the public demo](https://repomind-9oyv.onrender.com/demo) · [Open the protected workspace](https://repomind-9oyv.onrender.com/)
+
+The read-only demo compares six sample storefront files for each of six questions. It displays precomputed model scores, code and definition lines. No sign-in, workspace data or Gemini credits are needed. On the free service, the first visit after inactivity may take longer. The workspace requires authentication and its storage is temporary without a persistent disk.
+
+## Definition search and reranking
+
+Use Python 3.11 or later. Try `/def Worker.run` or `Where is Worker.run defined?`. Python uses its standard AST. Tree-sitter parses JavaScript, JSX, TypeScript, TSX, Java, Go and Rust from indexed source on demand. It finds named declarations, including common methods and arrow functions. It does not resolve dynamic bindings, imports or every language construct.
+
+The Docker image installs the pinned quantized [MiniLM cross-encoder](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L-6-v2) at build time. For local use, run `python -m backend.ranking` after installing requirements. Restart the app. The model loads on the first hybrid query. Set `REPOMIND_RERANK=0` to opt out. A failed prediction preserves the hybrid order. The chat interface labels reranked results. Run `python -m backend.demo` to regenerate the public examples after installing the model.
+
+The reranker reorders up to five hybrid candidates before source supplementation. In a local comparison on the pinned 100 and 20 question suites, the expected file ranked first for 77 and 14 questions with reranking off, and 77 and 15 with it on. Both runs passed 100/100 and 19/20 retrieval checks, including missing-item controls. This comparison measures retrieval only.
 
 ## Retrieval evaluation and hosted startup
 
@@ -37,7 +47,7 @@ Gemini mode now looks for complete definitions, class documentation and matching
 
 ### Five-library benchmark
 
-The pinned [115-question suite](evaluation/cross115.json) covers p-limit, Express CORS, dotenv, cachetools and Requests. It includes 70 development explanations, 30 lookup controls and 15 new explanations written before this tuning pass. JavaScript and TypeScript declaration searches use text patterns. Only Python has AST lookup. Markdown expansion retains distinct relevant excerpts.
+The pinned [115-question suite](evaluation/cross115.json) covers p-limit, Express CORS, dotenv, cachetools and Requests. It includes 70 development explanations, 30 lookup controls and 15 new explanations written before this tuning pass. This earlier evaluation used text patterns for JavaScript and TypeScript before Tree-sitter was added. Markdown expansion retains distinct relevant excerpts.
 
 | Explanation metric | Original 70 before | Original 70 after | Fresh 15 |
 | --- | ---: | ---: | ---: |

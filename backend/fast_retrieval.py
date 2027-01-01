@@ -14,7 +14,7 @@ from urllib.parse import unquote
 
 import numpy as np
 
-from backend import repositories as r
+from backend import ranking, repositories as r
 
 log = logging.getLogger("uvicorn.error")
 io_lock = Lock()
@@ -168,7 +168,7 @@ def cached_search(name, path, question, rerank=False, multi=False):
     vec = generate_embedding(model, question)
     embedded = perf_counter()
     dense = dense_search(name, path, engine, vec, cutoff)
-    hits = engine.search(question, vec, dense, cutoff, limit=15 if rerank else 5)
+    hits = engine.search(question, vec, dense, cutoff, limit=5)
     if multi:
         from backend.bm25 import fuse
         variants = [hits]
@@ -183,9 +183,11 @@ def cached_search(name, path, question, rerank=False, multi=False):
     if not hits:
         from backend.evidence import page_fallback
         hits = page_fallback(question, engine, vec)
+    # Retain the hybrid shortlist. A cross-encoder can prioritize a plausible
+    # guide over exact code, so never let it remove a shortlisted source.
+    hits = hits[:5]
     if rerank and hits:
         hits = rerank_hits(question, hits)
-    hits = hits[:5]
     log.info("hybrid backend=%s imports_ms=%.1f index_ms=%.1f model_ms=%.1f "
              "embed_ms=%.1f search_ms=%.1f",
              "numpy" if len(engine.docs) <= SMALL_INDEX else "qdrant",
@@ -199,7 +201,7 @@ def hybrid_search(name, path, question):
     with io_lock:
         wait = (perf_counter()-start)*1000
         previous = cached_search.cache_info().hits
-        hits = cached_search(name, path, question, os.getenv("REPOMIND_RERANK") == "1",
+        hits = cached_search(name, path, question, ranking.enabled(),
                              os.getenv("REPOMIND_MULTI", "1") == "1")
         log.info("hybrid wait_ms=%.1f cache=%s", wait,
                  "hit" if cached_search.cache_info().hits > previous else "miss")
@@ -220,6 +222,8 @@ def identifiers_for_query(question):
 
 @lru_cache(maxsize=1)
 def reranker():
+    if ranking.folder().is_dir():
+        return ranking.LocalRanker(ranking.folder())
     from sentence_transformers import CrossEncoder
     from backend.tokenization import cached_model
     return CrossEncoder(cached_model("cross-encoder/ms-marco-MiniLM-L-6-v2"),
@@ -230,8 +234,11 @@ def rerank_hits(question, hits):
     try:
         pairs = [(question, h["file_path"] + "\n" + h["content"]) for h in hits]
         scores = reranker().predict(pairs, show_progress_bar=False)
+        if len(scores) != len(hits) or not np.isfinite(scores).all():
+            raise ValueError("Invalid reranking scores")
         return [dict(h, rerank=float(score)) for score,h in
                 sorted(zip(scores,hits), key=lambda pair: float(pair[0]), reverse=True)]
-    except (OSError, RuntimeError, ImportError, ValueError):
-        log.warning("Local cross-encoder unavailable. Keeping hybrid ranking.")
+    except Exception as exc:
+        # ONNX and tokenizer backends also raise native exceptions.
+        log.warning("Cross-encoder unavailable (%s). Keeping hybrid ranking.", type(exc).__name__)
         return hits
