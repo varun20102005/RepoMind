@@ -349,6 +349,19 @@ def events(name,entry,question,gemini,prior=None):
         enrich = gemini and natural and (
             route == "overview" or (route == "stack" and hits and not hits[0].get("inventory_only")
             and stack.intent(query) not in ("languages","frontend")))
+        if enrich and route == "overview" and hits:
+            # Pass actual README prose to the model, keeping source IDs stable.
+            # The local file map and explicit /overview stay unchanged.
+            docs = focus.docs(r.folder(entry))
+            for i, hit in enumerate(hits):
+                path = hit["file_path"]
+                if path.lower() == "readme.md":
+                    excerpt = docs[path]["content"][:1800].rstrip()
+                    if excerpt:
+                        hits = list(hits)
+                        hits[i] = dict(hit, content=excerpt, start_line=1,
+                                       end_line=len(excerpt.splitlines()))
+                    break
         if enrich and route == "stack":
             facts = hits[0]["summary"].splitlines()
             hits = [dict(h) for h in hits]

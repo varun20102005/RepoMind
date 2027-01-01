@@ -53,6 +53,14 @@ def file_hits(path, target):
 def wants_overview(question):
     q = " ".join(question.lower().split()).rstrip("?.!")
     repo = r"(?:(?:this|the|my|our) )?(?:repo(?:sitory)?|project|codebase|application|app)"
+    # Match whole requests only. Leave targeted questions to file/symbol search.
+    code = r"(?:(?:the|this|my|our) )?(?:(?:entire|whole|full|source) )?code"
+    if re.fullmatch(
+        rf"(?:please )?(?:(?:can|could|would) you )?(?:please )?"
+        rf"(?:(?:explain|describe|summari[sz]e|walk me through) {code}(?: to me)?"
+        rf"|what does {code} do|how does {code} work)", q
+    ):
+        return True
     return q == "/overview" or bool(re.fullmatch(
         rf"(?:please )?(?:(?:explain|describe|show|summarize|give me|what is) )?"
         rf"(?:(?:the|an?) )?(?:(?:complete|overall|high[- ]level|full) )?"
