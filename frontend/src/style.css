@@ -593,3 +593,8 @@ summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 14
 .past {border-bottom:1px solid var(--line); padding:1rem 0; margin:0 0 2rem}
 .past a {display:inline-block; color:var(--accent); margin-right:1rem; overflow-wrap:anywhere; max-width:100%}
 .response h2 {scroll-margin-top:1.5rem}
+.repair {margin:1.5rem 0; padding:1rem; border:1px solid var(--line); border-radius:12px; overflow-wrap:anywhere}
+.repair details {padding:.7rem 0}
+.repair summary {cursor:pointer}
+.repair label {display:flex; align-items:center; gap:.5rem}
+.repair input[type=checkbox] {width:1rem}

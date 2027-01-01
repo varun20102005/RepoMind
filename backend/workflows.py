@@ -8,7 +8,7 @@ from typing import TypedDict
 from pathlib import Path
 from urllib.parse import unquote
 
-from backend import focus, graph, stack
+from backend import focus, graph, stack, guardrails
 from backend.fast_retrieval import overview
 
 
@@ -59,6 +59,13 @@ def collect(state):
         from backend import insights
         from itertools import islice
         for f in state["files"]:
+            if guardrails.redact(docs[f]["content"]) != docs[f]["content"]:
+                hits.append(insights.hit(f,1,"Defensive check · Possible sensitive configuration in this file. "
+                    "Values withheld. Verify privately, use environment variables and rotate any real exposed keys. "
+                    "The file link points to the start, not the match."))
+                if len(hits)>=20:
+                    return {"hits":hits}
+        for f in state["files"]:
             for line,detail in issues(f,docs[f]["content"],docs):
                 hits.append(dict(file_path=f,start_line=line,end_line=line,content="Medium · " + detail))
                 if len(hits)>=20:
@@ -82,7 +89,7 @@ def summarize(state):
     hits = state["hits"]
     if state["kind"]=="review":
         if not hits:
-            hits = [dict(inventory_only=True,summary="No findings in the supported checks for relative HTML page links, Python syntax, mutable defaults ignored exceptions, repeated Python bodies, unused import candidates and test paths. This is a limited static review.")]
+            hits = [dict(inventory_only=True,summary="No findings in the supported checks for relative HTML page links, Python syntax, mutable defaults, sensitive configuration, ignored exceptions, repeated Python bodies, unused import candidates and test paths. This is a limited static review.")]
         else:
             hits[0]["summary"] = "Static review · up to 20 findings. Check unindexed paths against the deployed site."
     elif hits:

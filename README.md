@@ -156,6 +156,14 @@ In local mode answers are extracts and static findings. Gemini mode may send the
 
 The detector scans common JS/TS import patterns, Python AST imports, package.json, requirements.txt and pyproject.toml. The dependency graph is static and can miss aliases or dynamic imports. The guide and review use a bounded plan, collect and summarize pipeline. These checks do not execute the target project. Review findings are suggestions only. Dynamic imports, intentional side effects, framework registration and external tests may be missed. No automatic changes are applied. Neo4j reads compare file and edge data to the indexed import graph and fall back locally on mismatch. Python call candidates are computed locally.
 
+### Approve a formatting fix
+
+Run `/review` in the protected workspace, then choose **Preview fixes**. Expand a diff and select each file you want. **Approve and download** creates a ZIP containing the corrected copies at their original paths. Extract to a separate folder and review the files before using them. This workflow never writes to an indexed repository or GitHub.
+
+The preview covers up to ten UTF-8 Python files with simple paths. It trims trailing spaces and normalizes the final newline only when Python's parsed syntax tree stays identical. Files with mixed line endings, parsing errors, large diffs or recognized sensitive content are skipped. An unchanged syntax tree cannot guarantee that formatting-sensitive tools behave identically. Imports, database code and application logic still require manual review.
+
+The review flags possible sensitive configuration without quoting matching values. These checks can miss credentials and flag placeholders. The report is limited to indexed files and does not establish that a project is secure.
+
 ## Step 35 · AI guardrails
 
 The local chat service and Gemini CLI use backend/guardrails.py. Restart FastAPI and check that /api/health returns `guardrails` set to true. Refresh your browser. The API sends a blocked status when it rejects a question. The React interface replaces that question with “Question withheld” once the server responds.

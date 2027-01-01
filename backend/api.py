@@ -1,7 +1,7 @@
 """RepoMind local API. Run one Uvicorn worker on loopback."""
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
-from backend import conversations, insights, workspace, guardrails, grounding
+from backend import repairs, conversations, insights, workspace, guardrails, grounding
 from contextlib import closing, asynccontextmanager
 import json
 import logging
@@ -18,7 +18,7 @@ from uuid import uuid4
 
 import httpx
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import StreamingResponse, FileResponse
+from fastapi.responses import StreamingResponse, FileResponse, Response
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -192,7 +192,7 @@ def ready():
 
 @app.get("/api/health")
 def health():
-    return {"status":"ok","indexed":len(r.registry()["repos"]),"overview":True,"file_lookup":True,"stack":True,"routing_version":2,"branches":True,"evaluation":True,"workflows":True,"guardrails":True,"grounding":True,"nli":bool(os.getenv("REPOMIND_NLI_MODEL","").strip()),"neo4j_configured":os.getenv("REPOMIND_NEO4J")=="1" and bool(os.getenv("NEO4J_PASSWORD")),"rerank_enabled":ranking.enabled(),"release":39,"workspace":workspace.current.get()}
+    return {"status":"ok","indexed":len(r.registry()["repos"]),"overview":True,"file_lookup":True,"stack":True,"routing_version":2,"branches":True,"evaluation":True,"workflows":True,"guardrails":True,"grounding":True,"nli":bool(os.getenv("REPOMIND_NLI_MODEL","").strip()),"neo4j_configured":os.getenv("REPOMIND_NEO4J")=="1" and bool(os.getenv("NEO4J_PASSWORD")),"rerank_enabled":ranking.enabled(),"release":40,"conversations":True,"repairs":True,"workspace":workspace.current.get()}
 
 
 @app.get("/api/repos")
@@ -262,6 +262,29 @@ def edit_chat(chat_id:str,body:EditChat):
     if not rows:
         raise HTTPException(404,"Chat no longer available.")
     return {"ok":True}
+
+
+class RepairRequest(BaseModel):
+    repo: str
+    revision: str = Field(min_length=1,max_length=64)
+    approved: list[str] = Field(default_factory=list,max_length=10)
+
+
+@app.post("/api/repairs")
+def repair_files(body:RepairRequest):
+    name = name_of(body.repo)
+    entry = r.registry()["repos"].get(name)
+    if not entry or entry["commit"] != body.revision:
+        raise HTTPException(409,"Snapshot changed. Refresh the repository and review the new diff.")
+    capacity("CHAT")
+    items = repairs.proposals(focus.docs(r.folder(entry)))
+    if not body.approved:
+        return {"items":[{k:v for k,v in item.items() if k!="clean"} for item in items]}
+    selected = [item for item in items if item["token"] in body.approved]
+    if len(selected)!=len(body.approved):
+        raise HTTPException(409,"Selection changed. Review the diff again.")
+    return Response(repairs.archive(selected),media_type="application/zip",
+                    headers={"Cache-Control":"no-store","Content-Disposition":"attachment; filename=repomind-fixes.zip"})
 
 
 def reformulate(question):

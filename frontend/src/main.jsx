@@ -193,6 +193,47 @@ const modeText = {
   gemini_search: "Gemini search · no evidence", blocked: "Blocked"
 };
 
+function RepairPanel({repo,revision}) {
+  const [items,setItems] = state(null), [selected,setSelected] = state([]),
+    [pending,setPending] = state(false), [error,setError] = state("");
+  async function run(approved) {
+    setPending(true);
+    setError("");
+    try {
+      const response = await request("repairs",{repo,revision,approved});
+      if (!approved.length) {
+        setItems((await response.json()).items);
+        return;
+      }
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "repomind-fixes.zip";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setPending(false);
+    }
+  }
+  return <div className="repair">
+    <h3>Python formatting fixes</h3>
+    <p>Review up to 10 files. Changes trim trailing spaces and normalize the final newline. Only files with unchanged Python syntax trees qualify. Your repository stays unchanged.</p>
+    {error && <p role="alert">{error}</p>}
+    {!items && <div className="actions"><button disabled={pending} onClick={() => run([])}>Preview fixes</button></div>}
+    {items?.length === 0 && <p>No eligible changes in this snapshot.</p>}
+    {items?.map(item => <details key={item.token}>
+      <summary>{item.file}</summary>
+      <pre className="plain">{item.preview}</pre>
+      <label><input type="checkbox" disabled={pending} checked={selected.includes(item.token)}
+        onChange={e => setSelected(e.target.checked ? [...selected,item.token] : selected.filter(t => t!==item.token))} /> Include this file</label>
+    </details>)}
+    {!!items?.length && <div className="actions"><button disabled={pending || !selected.length}
+      onClick={() => run(selected)}>Approve and download {selected.length} corrected {selected.length === 1 ? "file" : "files"}</button></div>}
+  </div>;
+}
+
 function App() {
   const [repos, R] = state({}),
     [repo, S] = state(""),
@@ -775,6 +816,8 @@ function App() {
                   <small>Replaces this answer. Gemini can receive your question, context and code. Charges may apply.</small>
                 </div>
               )}
+              {server.repairs && turn.route==="review" && turn.revision===info.commit && !busy &&
+                <RepairPanel key={turn.id} repo={repo} revision={info.commit} />}
               <EvidenceCheck report={turn.grounding} />
               {turn.elapsed != null && (
                 <div className="stats">
