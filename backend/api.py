@@ -69,6 +69,8 @@ async def lifespan(app):
             workspace.current.reset(token)
     with ThreadPoolExecutor(max_workers=1) as pool:
         app.state.pool = pool
+        if os.getenv("REPOMIND_NEO4J")=="1" and os.getenv("NEO4J_URI"):
+            pool.submit(graph.check_connection)
         yield
 
 

@@ -78,6 +78,18 @@ def test_index_sync_and_verify(example,monkeypatch):
     from backend.export_graph import sync_index
     monkeypatch.setenv("REPOMIND_NEO4J_SYNC","1")
     monkeypatch.setenv("NEO4J_URI","bolt://127.0.0.1:7687")
+    assert graph.check_connection()
     for _ in range(2):
         assert "Neo4j verified" in sync_index("o/sync",example)
     assert api.retrieve("o/sync",example,"/impact b.py")[1][0]["graph_backend"]=="Neo4j"
+
+
+def test_database_selection_for_reads_and_writes(example,monkeypatch):
+    monkeypatch.setenv("NEO4J_DATABASE","exampledb")
+    monkeypatch.setenv("NEO4J_PASSWORD","fixture")
+    with patch("neo4j.GraphDatabase.driver") as factory:
+        driver = factory.return_value.__enter__.return_value
+        sync_local(export("o/r",example),driver)
+        driver.session.assert_called_with(database="exampledb")
+        api.retrieve("o/r",example,"/deps a.py")
+        assert driver.session.call_args.kwargs["database"]=="exampledb"

@@ -30,7 +30,7 @@ def sync_local(payload, driver):
     def write(tx):
         for item in payload["statements"]:
             tx.run(item["statement"], item["parameters"]).consume()
-    with driver.session(database="neo4j") as session:
+    with driver.session(database=os.getenv("NEO4J_DATABASE") or "neo4j") as session:
         session.execute_write(write)
 
 

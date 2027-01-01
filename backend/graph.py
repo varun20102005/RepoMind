@@ -95,7 +95,7 @@ def read_snapshot(repo, revision, files, root):
     seen = set()
     with GraphDatabase.driver(uri, auth=auth, connection_timeout=2, connection_acquisition_timeout=3,
                               max_transaction_retry_time=0) as driver:
-        with driver.session(database="neo4j", default_access_mode=READ_ACCESS) as session:
+        with driver.session(database=os.getenv("NEO4J_DATABASE") or "neo4j", default_access_mode=READ_ACCESS) as session:
             rows = session.run(query, repo=repo, revision=revision)
             for index, row in enumerate(rows):
                 src, dest, line = row["src"], row["dest"], row["line"]
@@ -145,3 +145,22 @@ def lookup(path, question, repo=None, revision=None):
         matches[0]["content"] = "No matching local import or link was resolved. Dynamic or external references may be missing."
         hits = matches
     return "graph", [dict(hit,graph_backend=backend) for hit in hits]
+
+
+def check_connection():
+    """One read-only connection check after startup. Never log driver messages."""
+    log = logging.getLogger("uvicorn.error")
+    try:
+        from neo4j import GraphDatabase, Query, READ_ACCESS
+        auth = (os.getenv("NEO4J_USER", "neo4j"), os.environ["NEO4J_PASSWORD"])
+        with GraphDatabase.driver(os.environ["NEO4J_URI"], auth=auth, connection_timeout=4,
+                                  connection_acquisition_timeout=8, max_transaction_retry_time=0) as driver:
+            with driver.session(database=os.getenv("NEO4J_DATABASE") or "neo4j",
+                                default_access_mode=READ_ACCESS) as session:
+                if session.run(Query("RETURN 1 AS ok", timeout=3)).single()["ok"] != 1:
+                    raise ValueError("Unexpected database response")
+        log.info("Neo4j startup check passed")
+        return True
+    except Exception as exc:
+        log.warning("Neo4j startup check failed (%s)", type(exc).__name__)
+        return False
