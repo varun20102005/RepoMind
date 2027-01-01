@@ -13,7 +13,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu && pip install --no-cache-dir -r requirements.txt
 COPY backend /srv/backend
 ENV REPOMIND_RERANK_DIR=/srv/models/rank REPOMIND_RERANK=1
-RUN python -m backend.ranking
+ENV REPOMIND_MINILM_DIR=/srv/models/embedding TOKENIZERS_PARALLELISM=false MALLOC_ARENA_MAX=2
+RUN python -m backend.ranking && python -c "from pathlib import Path; from backend.ranking import install_embeddings; install_embeddings(Path('/srv/models/embedding'))"
 COPY evaluation/*.json /srv/evaluation/
 COPY --from=ui /ui/dist /srv/frontend/dist
 USER app

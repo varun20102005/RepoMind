@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { semanticLabel, evidenceLabel, capabilities, consume, quickActions, selectRepository, sendQuestion } from "./api.js";
+import { request, semanticLabel, evidenceLabel, capabilities, consume, quickActions, selectRepository, sendQuestion } from "./api.js";
 function body(s) {
   return new ReadableStream({
     start(c) {
@@ -78,4 +78,9 @@ test("uncertain wording stays distinct from a citation problem", () => {
   const report = {claims: [{}], matched: 0, needs_review: true};
   assert.match(evidenceLabel({...report, review_level: "unverified"}), /Check cited sources/);
   assert.match(evidenceLabel({...report, review_level: "priority"}), /Review suggested/);
+});
+
+test("gateway failures offer a retry without local server instructions", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response("Gateway error", { status: 502 }));
+  await assert.rejects(request("jobs/example"), /temporarily unavailable .*502.*retry/);
 });

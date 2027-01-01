@@ -14,7 +14,9 @@ export async function request(url, data, signal) {
     throw Error(
       typeof detail === "string"
         ? detail
-        : "Request failed (" + res.status + "). Check FastAPI on port 8001.",
+        : [502, 503, 504].includes(res.status)
+          ? "RepoMind is temporarily unavailable (" + res.status + "). Wait a moment, refresh and retry."
+          : "Request failed (" + res.status + ").",
     );
   }
   return res;

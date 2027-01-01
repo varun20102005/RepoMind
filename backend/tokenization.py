@@ -1,5 +1,5 @@
 import os
-from transformers import AutoTokenizer
+from pathlib import Path
 from backend.ingestion import (
     clone_repository,
     load_repository_files
@@ -21,7 +21,33 @@ def cached_model(name):
     return name
 
 
-tokenizer = AutoTokenizer.from_pretrained(os.getenv("REPOMIND_MINILM_DIR") or cached_model(MODEL_NAME))
+class LocalTokenizer:
+    """Keep chunk offsets untruncated even if the exported tokenizer has defaults."""
+    def __init__(self, path):
+        from tokenizers import Tokenizer
+        self.engine = Tokenizer.from_file(str(path))
+        self.engine.no_padding()
+        self.engine.no_truncation()
+
+    def __call__(self, text, *, add_special_tokens=False, **kwargs):
+        row = self.engine.encode(text, add_special_tokens=add_special_tokens)
+        return {"input_ids": row.ids, "offset_mapping": row.offsets}
+
+    def encode(self, text, *, add_special_tokens=True, **kwargs):
+        return self.engine.encode(text, add_special_tokens=add_special_tokens).ids
+
+    def tokenize(self, text):
+        return self.engine.encode(text, add_special_tokens=False).tokens
+
+    def convert_tokens_to_ids(self, tokens):
+        return [self.engine.token_to_id(t) for t in tokens]
+
+
+if os.getenv("REPOMIND_MINILM_DIR"):
+    tokenizer = LocalTokenizer(Path(os.environ["REPOMIND_MINILM_DIR"]) / "tokenizer.json")
+else:
+    from transformers import AutoTokenizer
+    tokenizer = AutoTokenizer.from_pretrained(cached_model(MODEL_NAME))
 
 
 def tokenize_text(text):

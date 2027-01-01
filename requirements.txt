@@ -6,7 +6,8 @@ google-genai
 fastapi
 uvicorn
 pytest
-transformers
+transformers==5.27.1
+tokenizers==0.23.3
 httpx[socks]
 numpy
 neo4j>=5,<7

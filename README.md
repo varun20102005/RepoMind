@@ -69,7 +69,7 @@ python -m evaluation.chat_audit --cross --live --out gemini115.json
 
 ### Reproduce the checks
 
-Run these commands from the project root with the Python environment activated. For the optional ONNX runtime, install onnxruntime and set REPOMIND_MINILM_DIR to a trusted local all-MiniLM-L6-v2 directory containing config.json, vocab.txt, tokenizer.json, tokenizer_config.json and the full ONNX export saved as model.onnx. Leaving this unset uses SentenceTransformers. The benchmark uses data/benchmark, separate from the app index.
+Run these commands from the project root with the Python environment activated. Docker bundles a pinned, quantized all-MiniLM-L6-v2 ONNX model and uses batches of at most four to limit memory use. For local ONNX use, set REPOMIND_MINILM_DIR to a trusted directory containing tokenizer.json and model.onnx. Leaving it unset outside Docker uses SentenceTransformers. Rebuild existing indexes when changing embedding exports to avoid mixing vectors. The benchmark uses data/benchmark, separate from the app index.
 
 ~~~powershell
 python -m evaluation.pinned

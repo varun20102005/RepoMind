@@ -22,17 +22,28 @@ def enabled():
 
 
 def install():
-    dest = folder()
+    download(folder(), MODEL, REVISION, FILES)
+
+
+def install_embeddings(dest):
+    download(dest, "sentence-transformers/all-MiniLM-L6-v2",
+             "1110a243fdf4706b3f48f1d95db1a4f5529b4d41", {
+        "tokenizer.json": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037",
+        "onnx/model_quint8_avx2.onnx": "b941bf19f1f1283680f449fa6a7336bb5600bdcd5f84d10ddc5cd72218a0fd21",
+    }, rename_model=True)
+
+
+def download(dest, model, revision, files, rename_model=False):
     dest.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=dest) as tmp:
-        for remote, digest in FILES.items():
+        for remote, digest in files.items():
             file = Path(tmp) / Path(remote).name
-            with urlopen(f"https://huggingface.co/{MODEL}/resolve/{REVISION}/{remote}", timeout=120) as response:
+            with urlopen(f"https://huggingface.co/{model}/resolve/{revision}/{remote}", timeout=120) as response:
                 file.write_bytes(response.read(30_000_000))
             if hashlib.sha256(file.read_bytes()).hexdigest() != digest:
-                raise ValueError("Invalid cross-encoder download")
+                raise ValueError("Invalid model download")
         for file in Path(tmp).iterdir():
-            file.replace(dest / file.name)
+            file.replace(dest / ("model.onnx" if rename_model and file.suffix == ".onnx" else file.name))
 
 
 class LocalRanker:

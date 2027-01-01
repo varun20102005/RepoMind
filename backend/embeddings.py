@@ -24,9 +24,15 @@ class MiniLM:
     def __init__(self, folder):
         import onnxruntime as ort
         from backend.tokenization import tokenizer
+        from tokenizers import Tokenizer
+        ort.disable_telemetry_events()
         self.tokenizer = tokenizer
+        self.batch_tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json"))
+        self.batch_tokenizer.enable_truncation(max_length=self.max_seq_length)
+        self.batch_tokenizer.enable_padding()
         options = ort.SessionOptions()
-        options.intra_op_num_threads = 4
+        options.intra_op_num_threads = 2
+        options.enable_cpu_mem_arena = False
         self.session = ort.InferenceSession(str(folder / "model.onnx"), options,
                                            providers=["CPUExecutionProvider"])
 
@@ -35,11 +41,13 @@ class MiniLM:
         if single:
             texts = [texts]
         rows = []
-        step = min(batch_size, 16)
+        step = min(batch_size, 4)
         for offset in range(0, len(texts), step):
-            batch = self.tokenizer(texts[offset:offset+step], padding=True, truncation=True,
-                                   max_length=self.max_seq_length, return_tensors="np")
-            hidden = self.session.run(None, dict(batch))[0]
+            encoded = self.batch_tokenizer.encode_batch(texts[offset:offset+step])
+            fields = {"input_ids": "ids", "attention_mask": "attention_mask", "token_type_ids": "type_ids"}
+            batch = {i.name: np.asarray([getattr(row, fields[i.name]) for row in encoded], dtype=np.int64)
+                     for i in self.session.get_inputs()}
+            hidden = self.session.run(None, batch)[0]
             # L2 normalization cancels the mean denominator.
             pooled = (hidden * batch["attention_mask"][:, :, None].astype("float32")).sum(1)
             rows.append(pooled / np.maximum(np.linalg.norm(pooled, axis=1, keepdims=True), 1e-12))
