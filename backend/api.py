@@ -162,6 +162,10 @@ def run_job(job,name,full,branch=None):
         update("Waiting for index access")
         with io_lock:
             result = build(name,full,update,branch) if branch else build(name,full,update)
+        if os.getenv("REPOMIND_NEO4J_SYNC")=="1" and os.getenv("REPOMIND_NEO4J")=="1":
+            from backend.export_graph import sync_index
+            update("Verifying Neo4j graph")
+            result += sync_index(name,r.registry()["repos"][name])
         update(result,"done")
     except Exception as exc:
         log.exception("Index job %s failed",job)

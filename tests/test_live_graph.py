@@ -56,3 +56,28 @@ def test_real_bolt(example):
     for q in ("/deps a.py","/impact b.py"):
         assert api.retrieve("o/r",example,q)[1][0]["graph_backend"] == "Neo4j"
     assert api.retrieve("o/r",dict(example,commit="other"),"/deps a.py")[1][0]["graph_backend"] == "local fallback"
+
+
+def test_cloud_sync_is_opt_in_and_bounded(example,monkeypatch):
+    from backend.export_graph import sync_index
+    monkeypatch.delenv("REPOMIND_NEO4J_SYNC",raising=False)
+    with patch("neo4j.GraphDatabase.driver") as driver:
+        assert sync_index("o/r",example)==""
+        monkeypatch.setenv("REPOMIND_NEO4J_SYNC","1")
+        monkeypatch.setenv("NEO4J_URI","bolt://example.invalid:7687")
+        assert "skipped" in sync_index("o/r",example)
+        driver.assert_not_called()
+        monkeypatch.setenv("NEO4J_URI","neo4j+s://example.invalid")
+        monkeypatch.setenv("NEO4J_PASSWORD","fixture")
+        driver.side_effect=TimeoutError
+        assert "local graph" in sync_index("o/r",example)
+
+
+@pytest.mark.skipif(os.getenv("CI_NEO4J_TEST")!="1",reason="requires disposable Neo4j service")
+def test_index_sync_and_verify(example,monkeypatch):
+    from backend.export_graph import sync_index
+    monkeypatch.setenv("REPOMIND_NEO4J_SYNC","1")
+    monkeypatch.setenv("NEO4J_URI","bolt://127.0.0.1:7687")
+    for _ in range(2):
+        assert "Neo4j verified" in sync_index("o/sync",example)
+    assert api.retrieve("o/sync",example,"/impact b.py")[1][0]["graph_backend"]=="Neo4j"

@@ -237,6 +237,8 @@ Five negative cases measure whether retrieval returns no source files. The other
 
 ## Live dependency retrieval
 
+For an optional cloud graph, configure `NEO4J_URI` with the encrypted Aura connection URI, `NEO4J_USER`, `NEO4J_PASSWORD` and `REPOMIND_NEO4J=1` on the server. For a dedicated writable database, set `REPOMIND_NEO4J_SYNC=1` to upload public repository names, revisions, file paths and reference edges during indexing and refresh. The server verifies the graph against local files after writing. Source text and chats stay out of Neo4j. Existing revisions are retained. Leave sync disabled for read-only databases.
+
 Index pallets/click and start Neo4j Desktop on port 7687. From PowerShell export once per commit. Skip the first command for a revision already imported.
 
 ```powershell

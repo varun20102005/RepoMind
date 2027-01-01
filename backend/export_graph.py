@@ -1,7 +1,8 @@
-"""Export an immutable snapshot for explicit import into Neo4j. No network writes."""
+"""Export an immutable snapshot for explicit import into Neo4j. Network writes require explicit opt-in."""
 import argparse
 import os
 import json
+import logging
 from pathlib import Path
 from backend import graph, repositories as r
 from backend.focus import docs
@@ -31,6 +32,34 @@ def sync_local(payload, driver):
             tx.run(item["statement"], item["parameters"]).consume()
     with driver.session(database="neo4j") as session:
         session.execute_write(write)
+
+
+def sync_index(name, entry):
+    """Export paths and import edges only. Never upload source text or chats."""
+    if os.getenv("REPOMIND_NEO4J") != "1" or os.getenv("REPOMIND_NEO4J_SYNC") != "1":
+        return ""
+    try:
+        from neo4j import GraphDatabase
+        uri = os.environ["NEO4J_URI"]
+        if not uri.startswith(("neo4j+s://","bolt+s://")) and uri not in (
+                "bolt://127.0.0.1:7687","bolt://localhost:7687"):
+            return " · Graph sync skipped (use TLS)"
+        payload = export(name,entry)
+        nodes,edges = (item["parameters"] for item in payload["statements"])
+        files = nodes["files"]
+        origins = {edge["src"] for edge in edges["edges"]}
+        if not files or len(files)-len(origins)+len(edges["edges"])>5000:
+            return " · Graph outside supported size"
+        auth = (os.getenv("NEO4J_USER","neo4j"),os.environ["NEO4J_PASSWORD"])
+        with GraphDatabase.driver(uri,auth=auth,connection_timeout=4,
+                                  connection_acquisition_timeout=8,max_transaction_retry_time=0) as driver:
+            sync_local(payload,driver)
+        verified = graph.read_snapshot(name,entry["commit"],docs(r.folder(entry)),files[0])
+        if verified is not None:
+            return " · Neo4j verified"
+    except Exception as exc:
+        logging.getLogger(__name__).warning("Graph sync failed (%s)",type(exc).__name__)
+    return " · Neo4j unverified, local graph available"
 
 
 if __name__ == "__main__":
